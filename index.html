@@ -95,6 +95,8 @@
   }
   #mapa path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
   #obrys { fill: var(--zeme); stroke: var(--hranice); stroke-width: 1.2px; }
+  #vnitrni { fill: var(--zeme); stroke: #c6cbbd; stroke-width: .8px; }
+  #vnitrni[d] + #obrys { fill: none; }
   .okolni #obrys { fill: var(--okolni); stroke: #cfd3c6; stroke-width: .8px; }
   .okolni { background: var(--more); border-radius: 10px; }
   .plocha { fill: var(--hory); stroke: var(--hory-okraj); stroke-width: .8px; }
@@ -173,12 +175,13 @@
 <body>
 <label class="jen-ctecka" for="vyber">Co se procvičuje</label>
 <select id="vyber">
-  <optgroup label="Pro děti">
+  <optgroup label="Základní">
     <option value="pohori">Pohoří Česka</option>
     <option value="reky">Řeky Česka</option>
+    <option value="kraje">Kraje Česka</option>
+    <option value="krajska_mesta">Krajská města</option>
   </optgroup>
   <optgroup label="Pokročilé">
-    <option value="kraje">Kraje Česka</option>
     <option value="staty">Státy Evropy</option>
     <option value="mesta">Města Evropy</option>
     <option value="usa">Státy USA</option>
@@ -190,6 +193,7 @@
 </header>
 <svg id="mapa" role="img" aria-label="Slepá mapa">
   <defs><clipPath id="v-cesku"><path id="orez"/></clipPath></defs>
+  <path id="vnitrni"/>
   <path id="obrys"/>
   <g id="pasy" clip-path="url(#v-cesku)"></g>
   <g id="vrstva"></g>
@@ -222,6 +226,7 @@ const NEJVETSI_ZVETSENI = 10;
 // sloupec = na šířku mají texty vlastní sloupec vedle mapy
 // balicek = co ještě nepřišlo, rada = počet správných odpovědí v řadě
 const CESKO = { sirka: MAPA.sirka, vyska: MAPA.vyska, podklad: MAPA.obrys };
+const CESKO_S_KRAJI = { ...CESKO, vnitrni: MAPA.kraje.map(k => k.cesta).join("") };
 const EVROPA = { sirka: SVET.evropa.sirka, vyska: SVET.evropa.vyska, podklad: SVET.evropa.pozadi, sloupec: true, more: true };
 const PODKLAD_MEST = { ...EVROPA, podklad: SVET.evropa.pozadi + SVET.evropa.staty.filter(s => !s.bod).map(s => s.cesta).join("") };
 const USA = { sirka: SVET.usa.sirka, vyska: SVET.usa.vyska, podklad: "", sloupec: true };
@@ -235,6 +240,8 @@ const MODULY = {
             mimo: "Tady žádná řeka není. Zkus některou z modrých čar." },
   kraje:  { mapa: CESKO, polozky: MAPA.kraje, sousedi: true, ukol: "Najdi kraj:", vsechno: "krajů", rada_uzivateli: NATOC,
             mimo: "Tady žádný kraj není." },
+  krajska_mesta: { mapa: CESKO_S_KRAJI, polozky: MAPA.krajska_mesta, okoli: OKOLI_MESTA, ukol: "Najdi krajské město:", vsechno: "krajských měst", rada_uzivateli: NATOC,
+            mimo: "Tady žádné krajské město není. Zkus některou z teček." },
   staty:  { mapa: EVROPA, polozky: SVET.evropa.staty, sousedi: true, okoli: OKOLI_STATU, ukol: "Najdi stát:", vsechno: "států", rada_uzivateli: ZVETSI,
             mimo: "Tady žádný z hledaných států není." },
   mesta:  { mapa: PODKLAD_MEST, polozky: SVET.evropa.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: ZVETSI,
@@ -303,7 +310,7 @@ const nejblizsi = (polozky, x, y) => polozky.reduce((nej, p) => {
   return d < nej.d ? { p, d } : nej;
 }, { p: null, d: Infinity });
 
-// Vrátí, jestli je klepnutí správně, a na co dítě nebo dospělý klepl (null = na nic).
+// Vrátí, jestli je klepnutí správně, a na co hráč klepl (null = na nic).
 function vyhodnot(x, y, naPixel, mys) {
   const okoliPloch = (mys ? 6 : OKOLI_STATU) * naPixel;
   const okoliBodu = (modul.okoli ?? 0) * naPixel;
@@ -445,6 +452,8 @@ function zapniModul(nazev) {
   document.body.classList.toggle("sloupec", Boolean(mapa.sloupec));
   svg.setAttribute("class", [mapa.more ? "okolni" : "", modul.sousedi ? "sousedi" : ""].join(" ").trim());
   document.getElementById("obrys").setAttribute("d", mapa.podklad);
+  const vnitrni = document.getElementById("vnitrni");  // hranice krajů pod krajskými městy
+  mapa.vnitrni ? vnitrni.setAttribute("d", mapa.vnitrni) : vnitrni.removeAttribute("d");
   document.getElementById("vrstva").replaceChildren(...modul.poradi.map(p => p.prvek));
   document.getElementById("pasy").replaceChildren(...modul.polozky.filter(p => p.pas).map(p => p.pas));
   document.getElementById("rada-uzivateli").textContent = modul.rada_uzivateli;
@@ -532,6 +541,12 @@ tlacitko.addEventListener("click", dalsi);
 vyber.addEventListener("change", () => zapniModul(vyber.value));
 vyber.value = "pohori";  // prohlížeč by jinak po obnovení stránky nechal starou volbu
 zapniModul("pohori");
+
+// Uloží aplikaci do telefonu, aby šla otevřít i bez internetu. Na počítači při vývoji
+// se neukládá, jinak by se místo upravených souborů ukazovaly staré.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>

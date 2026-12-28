@@ -4,14 +4,15 @@ Aplikace na procvičování zeměpisu. Ukáže název a hráč ho najde na slep�
 klepnutí se dozví, jestli trefil, a správné místo se vyznačí zeleně. Tlačítkem
 Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači kolečkem myši.
 
-| modul | počet | pro koho |
+| modul | počet | část |
 |---|---|---|
-| Pohoří Česka | 13 | děti, 4. a 5. třída |
-| Řeky Česka | 15 | děti, 4. a 5. třída |
-| Kraje Česka | 14 | pokročilí |
-| Státy Evropy | 47 | pokročilí |
-| Města Evropy | 73 | pokročilí |
-| Státy USA | 50 | pokročilí |
+| Pohoří Česka | 13 | základní |
+| Řeky Česka | 15 | základní |
+| Kraje Česka | 14 | základní |
+| Krajská města | 13 | základní |
+| Státy Evropy | 47 | pokročilé |
+| Města Evropy | 70 | pokročilé |
+| Státy USA | 50 | pokročilé |
 
 Aplikace počítá správné odpovědi v řadě a po chybě začne od nuly. Kdo zvládne
 v řadě celý modul, dostane gratulaci a může pokračovat. Rekord, tedy nejdelší
@@ -23,6 +24,8 @@ Otevřít: https://macelmar.github.io/slepa-mapa/
 
 1. Otevři odkaz v Safari.
 2. Klepni na Sdílet a vyber „Přidat na plochu“.
+3. Jednou aplikaci z plochy otevři s internetem. Uloží se do telefonu a dál funguje
+   i bez připojení. Nová verze se stáhne sama a ukáže se při dalším otevření.
 
 ## Výběr pohoří a řek
 
@@ -45,7 +48,8 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
   chybí, protože se u nás učí jako Asie. Krym je zakreslený jako součást Ukrajiny.
   Šest nejmenších států je na mapě jako tečka.
 - Města Evropy: všechna nad 700 tisíc obyvatel (v hranicích města) a největší město
-  každého dalšího státu kromě těch šesti nejmenších. Brusel se počítá jako celý
+  každého dalšího státu kromě těch šesti nejmenších. Mapa končí kousek za
+  Volgogradem, takže na ní není Perm, Ufa a Samara. Brusel se počítá jako celý
   region. Počty obyvatel jsou z anglické Wikipedie, stav 28. 12. 2026
   ([seznam evropských měst](https://en.wikipedia.org/wiki/List_of_European_cities_by_population_within_city_limits),
   [seznam měst v EU](https://en.wikipedia.org/wiki/List_of_cities_in_the_European_Union_by_population_within_city_limits)).
@@ -55,11 +59,13 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
 | soubor | obsah |
 |---|---|
 | `index.html` | celá aplikace |
-| `mapa-data.js` | Česko: obrys, pohoří, řeky, kraje; generuje `priprava/01_mapa.R` |
+| `mapa-data.js` | Česko: obrys, pohoří, řeky, kraje, krajská města; generuje `priprava/01_mapa.R` |
 | `mapa-svet.js` | Evropa a USA; generuje `priprava/03_svet.R` |
+| `sw.js` | fungování bez internetu; generuje `priprava/04_offline.R` |
 | `priprava/01_mapa.R` | seznam pohoří a řek, převod do mapy |
 | `priprava/02_ikona.R` | ikona na plochu |
 | `priprava/03_svet.R` | seznam států a měst, převod do mapy |
+| `priprava/04_offline.R` | označení verze, spustit před každým nahráním |
 
 Položka se přidá nebo ubere v seznamu v příslušném skriptu. Ten se potom spustí
 z kořene projektu, například `Rscript priprava/01_mapa.R` (balíčky sf, jsonlite, here).

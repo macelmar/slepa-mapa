@@ -80,7 +80,8 @@ VAT,Vatikán,T", colClasses = c("character", "character", "logical"), encoding =
 stopifnot(nrow(staty) == 47, !anyDuplicated(staty$kod), all(staty$kod %in% staty_ne$ADM0_A3))
 
 # ---- 2. Evropská města: seznam ------------------------------------------------
-# Všechna města nad 700 tisíc obyvatel a největší město každého dalšího státu
+# Všechna města na mapě nad 700 tisíc obyvatel (Perm, Ufa a Samara jsou za okrajem)
+# a největší město každého dalšího státu
 # (kromě států kreslených tečkou). Belgie: Brusel, počítaný jako celý region.
 # ne = název v Natural Earth, mn = TRUE: množné číslo (Atény jsou).
 mesta <- read.csv(text = "nazev,ne,kod,mn
@@ -108,13 +109,10 @@ Milán,Milan,ITA,F
 Kazaň,Kazan,RUS,F
 Sofie,Sofia,BGR,F
 Nižnij Novgorod,Nizhny Novgorod,RUS,F
-Ufa,Ufa,RUS,F
 Birmingham,Birmingham,GBR,F
 Krasnodar,Krasnodar,RUS,F
-Samara,Samara,RUS,F
 Rostov na Donu,Rostov,RUS,F
 Voroněž,Voronezh,RUS,F
-Perm,Perm,RUS,F
 Kolín nad Rýnem,Cologne,DEU,F
 Volgograd,Volgograd,RUS,F
 Oděsa,Odessa,UKR,F
@@ -181,7 +179,7 @@ geo["FIN"] <- suppressMessages(st_union(geo["FIN"], geo["ALD"]))
 pozadi_kody <- setdiff(staty_ne$ADM0_A3, c(staty$kod, "CYN", "ALD"))
 
 # ---- 4. Evropa: projekce a výřez ----------------------------------------------
-# EPSG:3035 (Lambert, zachovává plochy). Výřez od Islandu po Ural a od Malty po
+# EPSG:3035 (Lambert, zachovává plochy). Výřez od Islandu po Volhu a od Malty po
 # Nordkapp; zámořská území, Špicberky a asijské Rusko zůstanou mimo.
 hrube  <- st_as_sfc(st_bbox(c(xmin = -28, ymin = 30, xmax = 72, ymax = 76), crs = 4326))
 evropa <- suppressWarnings(suppressMessages(st_transform(st_intersection(geo, hrube), 3035)))
@@ -191,7 +189,7 @@ body   <- st_transform(st_geometry(mesta_ne)[nalezeno], 3035)
 # Západní okraj podle Islandu a Lisabonu (Portugalsko jako celek má i Azory a Madeiru).
 vyrez <- c(xmin = min(st_bbox(evropa["ISL"])[["xmin"]], st_coordinates(body)[, 1]) - 90000,
            ymin = st_bbox(evropa[c("CYP", "MLT", "GRC")])[["ymin"]] - 60000,   # nejjižnější na mapě
-           xmax = max(st_coordinates(body)[, 1] + 160000, st_bbox(evropa["TUR"])[["xmax"]] + 30000),
+           xmax = max(st_coordinates(body)[, 1]) + 60000,   # kousek za Volgogradem, bez Uralu
            ymax = st_bbox(suppressWarnings(st_crop(evropa["NOR"], c(xmin = 4e6, ymin = 3e6, xmax = 5.4e6, ymax = 5.45e6))))[["ymax"]] + 40000)
 vyrez_plocha <- st_as_sfc(st_bbox(vyrez, crs = st_crs(3035)))
 evropa_jmena <- names(evropa)
