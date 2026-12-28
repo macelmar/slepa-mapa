@@ -1,0 +1,15 @@
+{
+  "name": "Slepá mapa: česká pohoří",
+  "short_name": "Pohoří",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#dfe9ec",
+  "theme_color": "#dfe9ec",
+  "icons": [
+    { "src": "ikona-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
