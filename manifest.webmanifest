@@ -1,6 +1,6 @@
 {
-  "name": "Slepá mapa: česká pohoří",
-  "short_name": "Pohoří",
+  "name": "Slepá mapa Česka",
+  "short_name": "Slepá mapa",
   "lang": "cs",
   "start_url": "./",
   "scope": "./",
