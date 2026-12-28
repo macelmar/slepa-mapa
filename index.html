@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Slepá mapa Česka: pohoří a řeky</title>
+<title>Slepá mapa</title>
 <meta name="theme-color" content="#dfe9ec">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,13 +20,17 @@
     --hory: #e6dcc0;
     --hory-okraj: #c9b98e;
     --hory-mys: #dccda5;
+    --okolni: #f1f2ea;
+    --more: #d2e2ea;
     --text: #24352f;
     --text-slaby: #5b6b65;
     --voda: #9cc3d8;
+    --tecka: #7a6234;
     --dobre: #1f8a4c;
     --dobre-plocha: #58b87e;
     --spatne: #b8401f;
     --spatne-plocha: #ee9a7c;
+    --tlacitko: #2f7f63;
   }
   * { box-sizing: border-box; margin: 0; }
   html { height: 100%; background: var(--pozadi); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -35,29 +39,29 @@
     --vpravo: env(safe-area-inset-right, 0px);
     --nahore: env(safe-area-inset-top, 0px);
     --dole: env(safe-area-inset-bottom, 0px);
+    --pomer: 1.715;  /* šířka : výška mapy, nastavuje se podle modulu */
     min-height: 100dvh; position: relative;
     display: flex; flex-direction: column; justify-content: center;
     padding: calc(var(--nahore) + 8px) calc(var(--vpravo) + 4px) calc(var(--dole) + 40px) calc(var(--vlevo) + 4px);
     color: var(--text);
     font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;  /* bez zvětšení dvojklepnutím, zvětšení dvěma prsty zůstává */
+    touch-action: manipulation;
   }
-  #moduly {
-    align-self: center; display: flex; padding: 3px; gap: 3px; margin-bottom: 10px;
-    border-radius: 24px; background: #c9d8dc;
+
+  #vyber {
+    align-self: center; min-height: 44px; max-width: 100%; margin-bottom: 8px; padding: 0 42px 0 20px;
+    border: 0; border-radius: 22px; color: var(--text);
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2324352f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 18px center;
+    font: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
   }
-  #moduly button {
-    min-width: 6.6rem; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
-    background: none; color: var(--text); font: inherit; font-size: 1.05rem; font-weight: 600;
-    cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
-  }
-  #moduly button[aria-pressed="true"] { background: #fff; }
-  #moduly button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  #vyber:focus-visible, #dalsi:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
   #skore { display: flex; justify-content: center; gap: 1.2rem; font-size: 1.05rem; line-height: 1.3; color: var(--text-slaby); }
   #skore b { color: var(--text); font-variant-numeric: tabular-nums; }
+
   /* Telefon na výšku, tablet a počítač: úkol nad mapou, odpověď pod ní.
-     Oba texty mají pevné místo, aby mapa při odpovědi neposkočila. */
+     Texty i skryté tlačítko mají pevné místo, aby mapa při odpovědi neposkočila. */
   #ukol {
     min-height: 7rem; padding: 0 12px 12px;
     display: flex; flex-direction: column; justify-content: flex-end;
@@ -74,40 +78,42 @@
   #odpoved.oslava { color: var(--dobre); font-size: 1.45rem; line-height: 1.2; }
   #odpoved.spatne { color: var(--spatne); }
   #odpoved.napoveda { color: var(--text-slaby); font-weight: 500; }
-  /* Skryté tlačítko si drží místo, aby se nic neposunulo. */
   #dalsi {
     visibility: hidden; align-self: center; min-width: 11rem; min-height: 54px; padding: 0 28px;
-    border: 0; border-radius: 27px; background: #2f7f63; color: #fff;
+    border: 0; border-radius: 27px; background: var(--tlacitko); color: #fff;
     font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none;
   }
   #dalsi.videt { visibility: visible; }
   #dalsi:active { background: #24644e; }
-  #dalsi:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-  svg {
-    display: block; margin: 0 auto; aspect-ratio: 1000 / 583;
-    width: min(100%, (100dvh - 24.5rem) * 1.715);
+
+  #mapa {
+    display: block; margin: 0 auto; aspect-ratio: var(--pomer);
+    width: min(100%, (100dvh - 24.5rem) * var(--pomer));
     cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none;  /* zvětšování a posun mapy řeší skript */
   }
-  #obrys { fill: var(--zeme); stroke: var(--hranice); stroke-width: 2; stroke-linejoin: round; }
-  .pohori { fill: var(--hory); stroke: var(--hory-okraj); stroke-width: 1; stroke-linejoin: round; }
-  .pohori.dobre { fill: var(--dobre-plocha); stroke: var(--dobre); stroke-width: 2.5; }
-  .pohori.spatne { fill: var(--spatne-plocha); stroke: var(--spatne); stroke-width: 2.5; }
-  .reky {
-    fill: none; stroke: var(--voda); stroke-width: 2.5px; vector-effect: non-scaling-stroke;
-    stroke-linejoin: round; stroke-linecap: round;
-  }
-  /* Pás kolem řeky ukazuje, kam až se dá klepnout, za hranicí se jen nekreslí. Průhlednost má celá skupina,
-     takže překryté pásy neztmavnou. */
+  #mapa path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  #obrys { fill: var(--zeme); stroke: var(--hranice); stroke-width: 1.2px; }
+  .okolni #obrys { fill: var(--okolni); stroke: #cfd3c6; stroke-width: .8px; }
+  .okolni { background: var(--more); border-radius: 10px; }
+  .plocha { fill: var(--hory); stroke: var(--hory-okraj); stroke-width: .8px; }
+  .sousedi .plocha { stroke: #a08f63; }
+  .plocha.dobre { fill: var(--dobre-plocha); stroke: var(--dobre); stroke-width: 1.5px; }
+  .plocha.spatne { fill: var(--spatne-plocha); stroke: var(--spatne); stroke-width: 1.5px; }
+  .cara, .bod, .pas { fill: none; stroke-linecap: round; }
+  .cara { stroke: var(--voda); stroke-width: 2.5px; }
+  .bod { stroke: var(--tecka); stroke-width: 7px; }
+  .cara.dobre { stroke: var(--dobre); stroke-width: 5px; }
+  .cara.spatne { stroke: var(--spatne); stroke-width: 5px; }
+  .bod.dobre { stroke: var(--dobre); stroke-width: 13px; }
+  .bod.spatne { stroke: var(--spatne); stroke-width: 13px; }
+  /* Pás kolem řeky ukazuje, kam až se dá klepnout, za hranicí se jen nekreslí. Průhlednost
+     má celá skupina, takže překryté pásy neztmavnou. */
   #pasy { opacity: .11; }
-  .pas {
-    fill: none; stroke: #0a7fc0; vector-effect: non-scaling-stroke;
-    stroke-linejoin: round; stroke-linecap: round;
-  }
-  .reky.dobre { stroke: var(--dobre); stroke-width: 5px; }
-  .reky.spatne { stroke: var(--spatne); stroke-width: 5px; }
+  .pas { stroke: #0a7fc0; }
   @media (hover: hover) {
-    svg:not(.ceka) .pohori:hover { fill: var(--hory-mys); }
+    svg:not(.ceka) .plocha:hover { fill: var(--hory-mys); }
   }
   #stitek {
     font-weight: 700; fill: var(--text); text-anchor: middle; pointer-events: none;
@@ -118,54 +124,71 @@
     text-align: center; font-size: .7rem; color: var(--text-slaby);
   }
   footer a { color: inherit; }
-  #otoc { display: none; }
-  @media (orientation: portrait) and (max-width: 500px) {
-    #otoc { display: block; margin-bottom: 6px; font-size: .9rem; }
-  }
-  /* Telefon na šířku: mapa přes celou výšku, texty v prázdném rohu nad Polskem. */
+  #rada-uzivateli { display: block; margin-bottom: 6px; font-size: .9rem; }
+  @media (hover: hover) and (pointer: fine) { #rada-uzivateli { display: none; } }
+
   @media (orientation: landscape) and (max-height: 500px) {
     body {
       display: block; min-height: 0; height: 100dvh; overflow: hidden;
       padding: 4px var(--vpravo) 4px var(--vlevo);
     }
-    svg { margin: 0; width: auto; height: calc(100dvh - 8px - var(--dole) / 2); max-width: 100%; }
-    header, #odpoved { position: absolute; right: calc(var(--vpravo) + 8px); text-align: right; pointer-events: none; }
+    #mapa { margin: 0; width: auto; height: calc(100dvh - 8px - var(--dole) / 2); max-width: 100%; }
+    header, #odpoved, #skore { position: absolute; right: calc(var(--vpravo) + 8px); text-align: right; pointer-events: none; }
     header { top: 8px; }
-    #ukol { min-height: 0; padding: 0; align-items: flex-end; white-space: nowrap; font-size: 1.45rem; }
+    #ukol { min-height: 0; padding: 0; align-items: flex-end; text-align: right; white-space: nowrap; font-size: 1.45rem; }
     #ukol small { font-size: .85rem; line-height: 1.2; }
     #odpoved { top: 54px; max-width: 250px; min-height: 0; padding: 0; font-size: .95rem; line-height: 1.25; }
     #odpoved.dobre { font-size: 1.3rem; }
     #odpoved.oslava { font-size: 1.05rem; }
-    /* Pod odpovědí, ve volném místě nad Ostravou. */
-    #skore {
-      position: absolute; right: calc(var(--vpravo) + 8px); top: 100px;
-      gap: 10px; text-align: right; font-size: .75rem; line-height: 1.25; pointer-events: none;
-    }
+    #skore { top: 100px; gap: 10px; font-size: .75rem; line-height: 1.25; }
     #skore b { display: block; font-size: 1.1rem; }
-    #moduly { position: absolute; left: calc(var(--vlevo) + 4px); top: 4px; margin: 0; z-index: 1; padding: 2px; }
-    #moduly button { min-width: 0; min-height: 40px; padding: 0 12px; font-size: .95rem; }
+    #vyber { position: absolute; left: calc(var(--vlevo) + 4px); top: 4px; margin: 0; z-index: 1; min-height: 40px; padding: 0 34px 0 14px; background-position: right 13px center; font-size: 1rem; }
     #dalsi {
       position: absolute; right: calc(var(--vpravo) + 8px); bottom: 26px;
       min-width: 6.5rem; min-height: 48px; padding: 0 20px; font-size: 1.15rem;
     }
     footer { left: auto; right: calc(var(--vpravo) + 8px); bottom: 6px; font-size: .6rem; text-align: right; }
+    #rada-uzivateli { display: none; }
+
+    /* Evropa a USA zaplní celý obdélník, texty proto mají vlastní sloupec vpravo. */
+    body.sloupec #mapa {
+      width: min(100vw - var(--vlevo) - var(--vpravo) - 196px, (100dvh - 8px - var(--dole) / 2) * var(--pomer));
+      height: auto;
+    }
+    body.sloupec header, body.sloupec #odpoved { width: 180px; }
+    body.sloupec #ukol { white-space: normal; font-size: 1.3rem; }
+    body.sloupec #skore { top: 84px; }
+    body.sloupec #odpoved { top: 128px; }
+    body.sloupec #vyber { left: auto; top: auto; right: calc(var(--vpravo) + 8px); bottom: 90px; }
+    body.sloupec #dalsi { bottom: 34px; }
+    body.sloupec footer { max-width: 180px; }
   }
   @media (orientation: landscape) and (max-height: 500px) and (max-width: 740px) {
     #ukol { font-size: 1.2rem; }
     #odpoved { top: 48px; }
   }
+  .jen-ctecka { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
-<div id="moduly" role="group" aria-label="Co se procvičuje">
-  <button type="button" data-modul="pohori">Pohoří</button>
-  <button type="button" data-modul="reky">Řeky</button>
-</div>
+<label class="jen-ctecka" for="vyber">Co se procvičuje</label>
+<select id="vyber">
+  <optgroup label="Pro děti">
+    <option value="pohori">Pohoří Česka</option>
+    <option value="reky">Řeky Česka</option>
+  </optgroup>
+  <optgroup label="Pro dospělé">
+    <option value="kraje">Kraje Česka</option>
+    <option value="staty">Státy Evropy</option>
+    <option value="mesta">Města Evropy</option>
+    <option value="usa">Státy USA</option>
+  </optgroup>
+</select>
 <div id="skore"><p>Správně v řadě: <b id="rada"></b></p><p>Rekord: <b id="rekord"></b></p></div>
 <header>
   <h1 id="ukol"></h1>
 </header>
-<svg id="mapa" role="img" aria-label="Slepá mapa České republiky ">
+<svg id="mapa" role="img" aria-label="Slepá mapa">
   <defs><clipPath id="v-cesku"><path id="orez"/></clipPath></defs>
   <path id="obrys"/>
   <g id="pasy" clip-path="url(#v-cesku)"></g>
@@ -174,9 +197,10 @@
 </svg>
 <p id="odpoved" role="status"></p>
 <button id="dalsi" type="button">Další</button>
-<footer><span id="otoc">Když otočíš telefon na šířku, bude mapa větší.</span>Data mapy: <a target="_blank" rel="noopener" href="https://geoportal.cuzk.gov.cz/">ČÚZK</a>, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, zjednodušeno</footer>
+<footer><span id="rada-uzivateli"></span>Data mapy: <a target="_blank" rel="noopener" href="https://geoportal.cuzk.gov.cz/">ČÚZK</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, zjednodušeno), <a target="_blank" rel="noopener" href="https://www.naturalearthdata.com/">Natural Earth</a></footer>
 
 <script src="mapa-data.js"></script>
+<script src="mapa-svet.js"></script>
 <script>
 "use strict";
 
@@ -185,45 +209,69 @@ const ukol = document.getElementById("ukol");
 const odpoved = document.getElementById("odpoved");
 const stitek = document.getElementById("stitek");
 const tlacitko = document.getElementById("dalsi");
+const vyber = document.getElementById("vyber");
 
-const OKOLI_REKY = 18;  // px na každou stranu od řeky, kde se klepnutí ještě počítá
+// Tolerance v pixelech displeje: jak daleko od čáry nebo tečky se klepnutí ještě počítá.
+const OKOLI_REKY = 18;
+const OKOLI_MESTA = 16;
+const OKOLI_STATU = 14;  // u států kreslených tečkou (Vatikán) a u ploch při klepnutí mimo všechny
+const NEJVETSI_ZVETSENI = 10;
 
-// Co se liší mezi moduly. Pohoří jsou plochy, řeky jsou čáry.
-// balicek = co ještě nepřišlo, rada = počet správných odpovědí v řadě.
+// ---------- Moduly ----------
+// polozky = co se hledá; každá je plocha, čára (řeky), nebo bod (města, nejmenší státy)
+// sloupec = na šířku mají texty vlastní sloupec vedle mapy
+// balicek = co ještě nepřišlo, rada = počet správných odpovědí v řadě
+const CESKO = { sirka: MAPA.sirka, vyska: MAPA.vyska, podklad: MAPA.obrys };
+const EVROPA = { sirka: SVET.evropa.sirka, vyska: SVET.evropa.vyska, podklad: SVET.evropa.pozadi, sloupec: true, more: true };
+const PODKLAD_MEST = { ...EVROPA, podklad: SVET.evropa.pozadi + SVET.evropa.staty.filter(s => !s.bod).map(s => s.cesta).join("") };
+const USA = { sirka: SVET.usa.sirka, vyska: SVET.usa.vyska, podklad: "", sloupec: true };
+const NATOC = "Když otočíš telefon na šířku, bude mapa větší.";
+const ZVETSI = "Mapu zvětšíš roztažením dvou prstů.";
+
 const MODULY = {
-  pohori: { polozky: MAPA.pohori, balicek: [], rada: 0, rekord: 0, klic: "slepa-mapa-rekord-pohori", ukol: "Najdi pohoří:", vsechno: "pohoří", mimo: "Tady žádné pohoří není. Zkus některou ze světle hnědých ploch." },
-  reky:   { polozky: MAPA.reky,   balicek: [], rada: 0, rekord: 0, klic: "slepa-mapa-rekord-reky",   ukol: "Najdi řeku:",   vsechno: "řek",    mimo: "Tady žádná řeka není. Zkus některou z modrých čar." },
+  pohori: { mapa: CESKO, polozky: MAPA.pohori, ukol: "Najdi pohoří:", vsechno: "pohoří", rada_uzivateli: NATOC,
+            mimo: "Tady žádné pohoří není. Zkus některou ze světle hnědých ploch." },
+  reky:   { mapa: CESKO, polozky: MAPA.reky, cary: true, okoli: OKOLI_REKY, ukol: "Najdi řeku:", vsechno: "řek", rada_uzivateli: NATOC,
+            mimo: "Tady žádná řeka není. Zkus některou z modrých čar." },
+  kraje:  { mapa: CESKO, polozky: MAPA.kraje, sousedi: true, ukol: "Najdi kraj:", vsechno: "krajů", rada_uzivateli: NATOC,
+            mimo: "Tady žádný kraj není." },
+  staty:  { mapa: EVROPA, polozky: SVET.evropa.staty, sousedi: true, okoli: OKOLI_STATU, ukol: "Najdi stát:", vsechno: "států", rada_uzivateli: ZVETSI,
+            mimo: "Tady žádný z hledaných států není." },
+  mesta:  { mapa: PODKLAD_MEST, polozky: SVET.evropa.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: ZVETSI,
+            mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
+  usa:    { mapa: USA, polozky: SVET.usa.staty, sousedi: true, ukol: "Najdi stát USA:", vsechno: "států USA", rada_uzivateli: ZVETSI,
+            mimo: "Tady žádný stát USA není." },
 };
-let modul = MODULY.pohori;
+let modul = null;
 
-// ---------- Nakreslení mapy ----------
-svg.setAttribute("viewBox", `0 0 ${MAPA.sirka} ${MAPA.vyska}`);
-document.getElementById("obrys").setAttribute("d", MAPA.obrys);
-document.getElementById("orez").setAttribute("d", MAPA.obrys);
-for (const [trida, m] of Object.entries(MODULY)) {
+const novyPrvek = (cesta, trida) => {
+  const prvek = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  prvek.setAttribute("d", cesta);
+  prvek.setAttribute("class", trida);
+  return prvek;
+};
+
+for (const [nazev, m] of Object.entries(MODULY)) {
+  Object.assign(m, { balicek: [], rada: 0, rekord: 0, klic: "slepa-mapa-rekord-" + nazev });
   for (const p of m.polozky) {
-    p.trida = trida;
-    p.plocha = trida === "pohori";
-    p.prvek = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    p.prvek.setAttribute("d", p.cesta);
-    p.prvek.setAttribute("class", trida);
+    p.plocha = !p.bod && !m.cary;
+    p.trida = p.bod ? "bod" : m.cary ? "cara" : "plocha";
+    p.prvek = novyPrvek(p.cesta, p.trida);
+    if (m.cary) {
+      p.pas = novyPrvek(p.cesta, "pas");
+      p.pas.style.strokeWidth = 2 * m.okoli + "px";
+    }
     // Lomené čáry se souřadnicemi; u ploch se každá uzavře prvním bodem.
     p.cary = p.cesta.split("M").filter(Boolean).map(cast => {
       const body = cast.replace("Z", "").split("L").map(bod => bod.split(",").map(Number));
       return p.plocha ? [...body, body[0]] : body;
     });
   }
+  // Tečky patří nad plochy.
+  m.poradi = [...m.polozky].sort((a, b) => (a.bod ? 1 : 0) - (b.bod ? 1 : 0));
 }
 
-// Průsvitné pásy kolem řek
-for (const r of MAPA.reky) {
-  r.pas = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  r.pas.setAttribute("d", r.cesta);
-  r.pas.setAttribute("class", "pas");
-  r.pas.style.strokeWidth = 2 * OKOLI_REKY + "px";
-}
-
-// ---------- Vzdálenost kliknutí od pohoří ----------
+// ---------- Vzdálenost klepnutí ----------
 function uvnitr(p, x, y) {
   if (!p.plocha) return false;
   let je = false;
@@ -250,9 +298,94 @@ function vzdalenost(p, x, y) {
   return nejmensi;
 }
 
+const nejblizsi = (polozky, x, y) => polozky.reduce((nej, p) => {
+  const d = vzdalenost(p, x, y);
+  return d < nej.d ? { p, d } : nej;
+}, { p: null, d: Infinity });
+
+// Vrátí, jestli je klepnutí správně, a na co dítě nebo dospělý klepl (null = na nic).
+function vyhodnot(x, y, naPixel, mys) {
+  const okoliPloch = (mys ? 6 : OKOLI_STATU) * naPixel;
+  const okoliBodu = (modul.okoli ?? 0) * naPixel;
+  const shoda = (mys ? 1 : 3) * naPixel;  // u hranice nebo soutoku se uzná i hledaný soused
+
+  const bod = nejblizsi(modul.polozky.filter(p => !p.plocha), x, y);
+  const plocha = nejblizsi(modul.polozky.filter(p => p.plocha), x, y);
+  const kHledanemu = vzdalenost(hledane, x, y);
+
+  // Přesné klepnutí na tečku (Vatikán v Itálii, Malta u Sicílie)
+  const naTecce = plocha.p && bod.d <= 6 * naPixel;
+
+  // Malá plocha se prstem těžko trefuje, proto mimo všechny plochy stačí být v jejím okolí.
+  const spravne = hledane.plocha
+    ? kHledanemu <= shoda || (plocha.d > 0 && !naTecce && kHledanemu <= okoliPloch)
+    : kHledanemu <= okoliBodu && kHledanemu <= bod.d + shoda;
+
+  const kliknute = naTecce || (!plocha.p && bod.d <= okoliBodu) ? bod.p : plocha.d <= okoliPloch ? plocha.p : null;
+  return { spravne, kliknute };
+}
+
+// ---------- Zvětšení a posun mapy ----------
+const pohled = { x: 0, y: 0, zvetseni: 1 };
+const prsty = new Map();
+let tazeno = false;  // po tažení nebo roztažení prstů se následující klepnutí nepočítá
+
+function nastavPohled(x, y, zvetseni) {
+  const { sirka, vyska } = modul.mapa;
+  pohled.zvetseni = Math.max(1, Math.min(NEJVETSI_ZVETSENI, zvetseni));
+  pohled.x = Math.max(0, Math.min(sirka - sirka / pohled.zvetseni, x));
+  pohled.y = Math.max(0, Math.min(vyska - vyska / pohled.zvetseni, y));
+  svg.setAttribute("viewBox", `${pohled.x} ${pohled.y} ${sirka / pohled.zvetseni} ${vyska / pohled.zvetseni}`);
+}
+
+// Bod displeje v souřadnicích mapy a velikost jednoho pixelu v jednotkách mapy.
+function naMape(clientX, clientY) {
+  const r = svg.getBoundingClientRect();
+  const naPixel = modul.mapa.sirka / pohled.zvetseni / r.width;
+  return { x: pohled.x + (clientX - r.left) * naPixel, y: pohled.y + (clientY - r.top) * naPixel, naPixel };
+}
+
+// Zvětší mapu tak, aby místo pod prsty zůstalo pod nimi.
+function zvetsi(clientX, clientY, kolikrat) {
+  const pred = naMape(clientX, clientY);
+  const nove = Math.max(1, Math.min(NEJVETSI_ZVETSENI, pohled.zvetseni * kolikrat));
+  const pomer = pohled.zvetseni / nove;
+  nastavPohled(pred.x - (pred.x - pohled.x) * pomer, pred.y - (pred.y - pohled.y) * pomer, nove);
+}
+
+svg.addEventListener("pointerdown", u => {
+  if (prsty.size === 0) tazeno = false;
+  prsty.set(u.pointerId, { x: u.clientX, y: u.clientY, x0: u.clientX, y0: u.clientY });
+});
+addEventListener("pointermove", u => {
+  const prst = prsty.get(u.pointerId);
+  if (!prst) return;
+  const pred = { ...prst };
+  prst.x = u.clientX;
+  prst.y = u.clientY;
+  if (prsty.size === 2) {
+    const [a, b] = [...prsty.values()];
+    const druhy = a === prst ? b : a;
+    const delka = p => Math.hypot(p.x - druhy.x, p.y - druhy.y);
+    tazeno = true;
+    zvetsi((prst.x + druhy.x) / 2, (prst.y + druhy.y) / 2, delka(prst) / (delka(pred) || 1));
+  }
+  if (Math.hypot(prst.x - prst.x0, prst.y - prst.y0) > 8) tazeno = true;
+  if (tazeno && pohled.zvetseni > 1) {
+    const { naPixel } = naMape(0, 0);
+    const dil = prsty.size;  // při dvou prstech posouvá každý z poloviny
+    nastavPohled(pohled.x - (prst.x - pred.x) * naPixel / dil, pohled.y - (prst.y - pred.y) * naPixel / dil, pohled.zvetseni);
+  }
+});
+for (const konec of ["pointerup", "pointercancel"]) addEventListener(konec, u => prsty.delete(u.pointerId));
+svg.addEventListener("wheel", u => {
+  u.preventDefault();
+  zvetsi(u.clientX, u.clientY, Math.exp(-u.deltaY * 0.004));
+}, { passive: false });
+
 // ---------- Hra ----------
 let hledane = null;
-let odpovezeno = false;   // true = odpověď zůstává na obrazovce, dokud dítě neklepne na Další
+let odpovezeno = false;   // true = odpověď zůstává na obrazovce až do klepnutí na Další
 
 function zamichej(pole) {
   for (let i = pole.length - 1; i > 0; i--) {
@@ -280,6 +413,7 @@ function dalsi() {
   odpoved.className = "";
   ukol.innerHTML = `<small>${modul.ukol}</small>`;
   ukol.append(hledane.nazev);
+  nastavPohled(0, 0, 1);
   ukazSkore();
 }
 
@@ -306,11 +440,14 @@ function zapniModul(nazev) {
   // Nezodpovězená otázka se vrátí do balíčku, aby po návratu nechyběla.
   if (hledane && !odpovezeno) modul.balicek.unshift(hledane);
   modul = MODULY[nazev];
-  document.getElementById("vrstva").replaceChildren(...modul.polozky.map(p => p.prvek));
+  const { mapa } = modul;
+  document.body.style.setProperty("--pomer", mapa.sirka / mapa.vyska);
+  document.body.classList.toggle("sloupec", Boolean(mapa.sloupec));
+  svg.setAttribute("class", [mapa.more ? "okolni" : "", modul.sousedi ? "sousedi" : ""].join(" ").trim());
+  document.getElementById("obrys").setAttribute("d", mapa.podklad);
+  document.getElementById("vrstva").replaceChildren(...modul.poradi.map(p => p.prvek));
   document.getElementById("pasy").replaceChildren(...modul.polozky.filter(p => p.pas).map(p => p.pas));
-  for (const b of document.querySelectorAll("#moduly button")) {
-    b.setAttribute("aria-pressed", b.dataset.modul === nazev);
-  }
+  document.getElementById("rada-uzivateli").textContent = modul.rada_uzivateli;
   dalsi();
 }
 
@@ -319,26 +456,28 @@ function ukazSpravne() {
   odpovezeno = true;
   svg.classList.add("ceka");
   tlacitko.classList.add("videt");
+  nastavPohled(0, 0, 1);  // celá mapa, aby správné místo nebylo mimo výřez
   hledane.prvek.classList.add("dobre");
-  hledane.prvek.parentNode.append(hledane.prvek);  // nahoru, aby ji nic nepřekrylo
+  if (!hledane.plocha) hledane.prvek.parentNode.append(hledane.prvek);  // nahoru, aby ji nic nepřekrylo
   stitek.textContent = hledane.nazev;
   // Popisek má na každém displeji aspoň 14 px.
-  const pismo = Math.max(24, 14 * MAPA.sirka / svg.getBoundingClientRect().width);
+  const { sirka, vyska } = modul.mapa;
+  const pismo = Math.max(24, 14 * sirka / svg.getBoundingClientRect().width);
   stitek.style.fontSize = pismo + "px";
   const pul = stitek.getBBox().width / 2 + 8;
   const [x, y] = hledane.stitek;
   // Nad, pod, vpravo, vlevo a dál od místa. Na severu patří popisek pod něj,
   // nahoře je na šířku napsaný úkol.
   const nad = [0, -pismo], pod = [0, 2 * pismo];
-  const mista = y > 170 ? [nad, pod] : [pod, nad];
-  if (!hledane.plocha) {
-    mista.push([pul + pismo, pismo / 3], [-pul - pismo, pismo / 3], [0, -2.5 * pismo], [0, 3.5 * pismo]);
-  }
-  // Vybere se první místo, kde popisek zakryje nejmíň bodů řeky.
+  const mista = [
+    ...(y > 170 ? [nad, pod] : [pod, nad]),
+    [pul + pismo, pismo / 3], [-pul - pismo, pismo / 3], [0, -2.5 * pismo], [0, 3.5 * pismo],
+  ];
+  // Vybere se první místo, kde popisek zakryje nejmíň bodů hledaného tvaru.
   let nejlepsi = null;
-  for (const [dx, dy] of hledane.plocha ? mista.slice(0, 1) : mista) {
-    const px = Math.max(pul, Math.min(MAPA.sirka - pul, x + dx)), py = y + dy;
-    if (py < pismo + 4 || py > MAPA.vyska - pismo / 2) continue;  // vyčnívalo by z mapy
+  for (const [dx, dy] of mista) {
+    const px = Math.max(pul, Math.min(sirka - pul, x + dx)), py = y + dy;
+    if (py < pismo + 4 || py > vyska - pismo / 2) continue;  // vyčnívalo by z mapy
     const zakryto = hledane.cary.flat().filter(([bx, by]) =>
       Math.abs(bx - px) < pul && by > py - pismo && by < py + pismo / 2).length;
     if (!nejlepsi || zakryto < nejlepsi.zakryto) nejlepsi = { px, py, zakryto };
@@ -348,34 +487,13 @@ function ukazSpravne() {
 }
 
 svg.addEventListener("click", udalost => {
+  if (tazeno) { tazeno = false; return; }
   if (odpovezeno) return;
 
-  const ramecek = svg.getBoundingClientRect();
-  const naPixel = MAPA.sirka / ramecek.width;  // kolik jednotek mapy je jeden pixel obrazovky
-  const x = (udalost.clientX - ramecek.left) * naPixel;
-  const y = (udalost.clientY - ramecek.top) * naPixel;
+  const { x, y, naPixel } = naMape(udalost.clientX, udalost.clientY);
+  const { spravne, kliknute } = vyhodnot(x, y, naPixel, udalost.pointerType === "mouse");
 
-  // Nejbližší položka. Klepnutí uvnitř plochy má vzdálenost 0.
-  const mys = udalost.pointerType === "mouse";
-  // Jak daleko vedle se ještě klepnutí počítá. U řek je to šířka průsvitného pásu.
-  const okoli = (hledane.plocha ? (mys ? 6 : 14) : OKOLI_REKY) * naPixel;
-  const shoda = (mys ? 1 : 3) * naPixel;     // u hranice nebo soutoku se uzná i hledaný soused
-  let kliknute = null, nejbliz = Infinity;
-  for (const p of modul.polozky) {
-    const d = vzdalenost(p, x, y);
-    if (d < nejbliz) { kliknute = p; nejbliz = d; }
-  }
-
-  if (nejbliz > okoli) {
-    odpoved.textContent = modul.mimo;
-    odpoved.className = "napoveda";
-    return;
-  }
-
-  const kHledanemu = vzdalenost(hledane, x, y);
-  // Malé pohoří se prstem těžko trefuje, proto mimo všechny plochy stačí být v jeho okolí.
-  const vedlePlochy = hledane.plocha && nejbliz > 0 && kHledanemu <= okoli;
-  if (kHledanemu <= nejbliz + shoda || vedlePlochy) {
+  if (spravne) {
     ukazSpravne();
     modul.rada++;
     ulozRekord();
@@ -395,6 +513,12 @@ svg.addEventListener("click", udalost => {
     return;
   }
 
+  if (!kliknute) {
+    odpoved.textContent = modul.mimo;
+    odpoved.className = "napoveda";
+    return;
+  }
+
   ukazSpravne();
   modul.rada = 0;
   modul.balicek = [];
@@ -405,10 +529,8 @@ svg.addEventListener("click", udalost => {
 });
 
 tlacitko.addEventListener("click", dalsi);
-document.getElementById("moduly").addEventListener("click", udalost => {
-  const b = udalost.target.closest("button");
-  if (b && b.getAttribute("aria-pressed") !== "true") zapniModul(b.dataset.modul);
-});
+vyber.addEventListener("change", () => zapniModul(vyber.value));
+vyber.value = "pohori";  // prohlížeč by jinak po obnovení stránky nechal starou volbu
 zapniModul("pohori");
 </script>
 </body>

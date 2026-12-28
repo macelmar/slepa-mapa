@@ -1,5 +1,5 @@
 # 01_mapa.R
-# Z dat ČÚZK vyrobí mapa-data.js pro aplikaci: obrys ČR, pohoří a řeky.
+# Z dat ČÚZK vyrobí mapa-data.js pro aplikaci: obrys ČR, pohoří, řeky a kraje.
 # Spuštění z kořene projektu: Rscript priprava/01_mapa.R
 #
 # Zdroj hranic a toků: ČÚZK, licence CC BY 4.0, staženo 2026-12-28, EPSG:32633,
@@ -8,8 +8,10 @@
 #                    vrstvy 39 a 35
 #   reky_osy:        https://ags.cuzk.gov.cz/arcgis/rest/services/DATA250/MapServer
 #                    vrstva 102 (osy toků, souvislé i přes přehrady), výběr podle NAMN1
+#   kraje:           https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer
+#                    vrstva 17 (vyšší územní samosprávné celky a Praha)
 #
-# Výběr učiva: materiály Metodického portálu RVP (NPI, organizace MŠMT)
+# Výběr učiva (pohoří a řeky): materiály Metodického portálu RVP (NPI, organizace MŠMT)
 #   B, C a D portál řadí do 1. stupně, 2. období (4. a 5. třída), ověřeno 2026-12-28.
 #   A  hodina vlastivědy pro 4. ročník, mojeedu.npi.cz, kód portal-237
 #   B  pracovní list Řeky a jejich přítoky, kód dum-d827, úkol 1
@@ -33,6 +35,8 @@ celky      <- st_read(here("priprava", "data_raw", "celky.geojson"), quiet = TRU
 podcelky_1 <- st_read(here("priprava", "data_raw", "podcelky_1.geojson"), quiet = TRUE)
 podcelky_2 <- st_read(here("priprava", "data_raw", "podcelky_2.geojson"), quiet = TRUE)
 osy_rek    <- st_read(here("priprava", "data_raw", "reky_osy.geojson"), quiet = TRUE)
+kraje_cuzk <- st_read(here("priprava", "data_raw", "kraje.geojson"), quiet = TRUE)
+stopifnot(nrow(kraje_cuzk) == 14)
 cat("celky:", nrow(celky), " podcelky:", nrow(podcelky_1) + nrow(podcelky_2),
     " useky rek:", nrow(osy_rek), "\n")
 
@@ -44,6 +48,7 @@ jednotky <- rbind(
 # Souřadnice jsou v UTM 33N, GeoJSON to ale neuvádí a sf předpokládá WGS 84.
 jednotky <- st_make_valid(suppressWarnings(st_set_crs(jednotky, 32633)))
 osy_rek  <- suppressWarnings(st_set_crs(osy_rek, 32633))
+kraje_cuzk <- st_make_valid(suppressWarnings(st_set_crs(kraje_cuzk, 32633)))
 
 # ---- 2. Seznam pohoří a řek ---------------------------------------------------
 # mn = množné číslo (Krkonoše jsou / Šumava je)
@@ -82,6 +87,7 @@ reky <- list(
   list(nazev = "Jihlava",  mn = FALSE, zdroj = "Jihlava"),
   list(nazev = "Opava",    mn = FALSE, zdroj = "Opava")
 )
+kraje <- lapply(kraje_cuzk$nazev, function(k) list(nazev = k, mn = FALSE))
 # Každý kód musí v datech existovat právě jednou a každá řeka aspoň jednou.
 kody <- unlist(lapply(pohori, function(p) p$zdroj))
 toky <- unlist(lapply(reky, function(r) r$zdroj))
@@ -159,16 +165,39 @@ for (i in seq_along(reky)) {
   reky[[i]]$zdroj <- NULL
 }
 
-# ---- 6. Zápis -----------------------------------------------------------------
-vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky)
+# ---- 6. Kraje -----------------------------------------------------------------
+# Součet ploch má vyjít kolem 78 870 km2. Středočeský kraj má díru, ve které je Praha.
+for (i in seq_along(kraje)) {
+  tvar  <- st_cast(st_simplify(st_geometry(kraje_cuzk)[i], dTolerance = 200), "POLYGON")
+  tvar  <- tvar[as.numeric(st_area(tvar)) > 2e6]
+  cesta <- ""
+  for (polygon in tvar) {
+    for (prstenec in polygon) {
+      if (abs(as.numeric(st_area(st_polygon(list(prstenec))))) < 2e6) next
+      x <- round((prstenec[, 1] - ramec[["xmin"]]) * meritko + okraj, 1)
+      y <- round((ramec[["ymax"]] - prstenec[, 2]) * meritko + okraj, 1)
+      n <- length(x) - 1
+      cesta <- paste0(cesta, "M", paste(x[1:n], y[1:n], sep = ",", collapse = "L"), "Z")
+    }
+  }
+  bod <- st_coordinates(st_point_on_surface(st_geometry(kraje_cuzk)[i]))
+  kraje[[i]]$stitek <- c(round((bod[1] - ramec[["xmin"]]) * meritko + okraj),
+                         round((ramec[["ymax"]] - bod[2]) * meritko + okraj))
+  kraje[[i]]$cesta <- cesta
+}
+cat("kraje:", length(kraje), " plocha celkem [km2]:", round(sum(as.numeric(st_area(kraje_cuzk))) / 1e6), "\n")
+
+# ---- 7. Zápis -----------------------------------------------------------------
+vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky, kraje = kraje)
 writeLines(c("// Vygenerováno skriptem priprava/01_mapa.R, neupravovat ručně.",
-             "// Hranice pohoří a toky řek: ČÚZK, CC BY 4.0, zjednodušeno.",
+             "// Hranice pohoří a krajů, toky řek: ČÚZK, CC BY 4.0, zjednodušeno.",
              paste0("const MAPA = ", toJSON(vystup, auto_unbox = TRUE), ";")),
            here("mapa-data.js"), useBytes = TRUE)
 
 # Kontrola diakritiky: názvy načtené zpět ze souboru musí být stejné jako v seznamu.
 zapsano <- sub(";$", "", sub("^const MAPA = ", "", readLines(here("mapa-data.js"), encoding = "UTF-8")[3]))
 stopifnot(identical(fromJSON(zapsano)$pohori$nazev, sapply(pohori, function(p) p$nazev)),
+          identical(fromJSON(zapsano)$kraje$nazev, kraje_cuzk$nazev),
           identical(fromJSON(zapsano)$reky$nazev, sapply(reky, function(r) r$nazev)),
           !grepl("<[0-9a-f]{2}>", zapsano))
 cat("pohori:", length(pohori), " reky:", length(reky),
