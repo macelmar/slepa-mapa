@@ -10,10 +10,11 @@
 #                    vrstva 102 (osy toků, souvislé i přes přehrady), výběr podle NAMN1
 #
 # Výběr učiva: materiály Metodického portálu RVP (NPI, organizace MŠMT)
+#   B, C a D portál řadí do 1. stupně, 2. období (4. a 5. třída), ověřeno 2026-12-28.
 #   A  hodina vlastivědy pro 4. ročník, mojeedu.npi.cz, kód portal-237
-#   B  pracovní list Řeky a jejich přítoky, 10-12 let, kód dum-d827, úkol 1
-#   C  pracovní list Vodstvo ČR, 10-12 let, kód dum-d356
-#   D  pracovní list Pohoří, hory a nížiny ČR, 10-12 let, kód dum-d826, úkol 1
+#   B  pracovní list Řeky a jejich přítoky, kód dum-d827, úkol 1
+#   C  pracovní list Vodstvo ČR, kód dum-d356
+#   D  pracovní list Pohoří, hory a nížiny ČR, kód dum-d826, úkol 1
 #   pohoří = všech 13 z D (obsahuje i všech 6 z A)
 #   řeky   = všech 8 z A a k nim řeky, které jsou zároveň v B i C (7 dalších)
 

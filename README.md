@@ -19,14 +19,14 @@ Otevřít: https://macelmar.github.io/slepa-mapa/
 
 Rámcový vzdělávací program (RVP ZV) žádný seznam pohoří ani řek nepředepisuje.
 Výběr vychází z materiálů Metodického portálu RVP, který provozuje Národní
-pedagogický institut, organizace MŠMT:
+pedagogický institut, organizace MŠMT. Všechny použité pracovní listy portál řadí
+do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. třídy:
 
-- Pohoří (13): všechna z pracovního listu [Pohoří, hory a nížiny ČR](https://mojeedu.npi.cz/produkt/pohori-hory-a-niziny-cr-dum-d826)
-  pro 10–12 let.
+- Pohoří (13): všechna z pracovního listu [Pohoří, hory a nížiny ČR](https://mojeedu.npi.cz/produkt/pohori-hory-a-niziny-cr-dum-d826).
 - Řeky (15): osm z [hodiny vlastivědy pro 4. ročník](https://mojeedu.npi.cz/produkt/povrch-vodstvo-mesta-a-vyvozeni-pojmu-pocasi-a-podnebi-ve-4-rocniku-portal-237)
   (Vltava, Labe, Morava, Odra, Berounka, Sázava, Ohře, Dyje) a sedm dalších, které
   jsou zároveň v pracovních listech [Řeky a jejich přítoky](https://mojeedu.npi.cz/produkt/reky-a-jejich-pritoky-dum-d827)
-  a [Vodstvo ČR](https://mojeedu.npi.cz/produkt/vodstvo-cr-dum-d356) pro 10–12 let
+  a [Vodstvo ČR](https://mojeedu.npi.cz/produkt/vodstvo-cr-dum-d356)
   (Jizera, Otava, Lužnice, Svratka, Svitava, Jihlava, Opava).
 
 ## Soubory
