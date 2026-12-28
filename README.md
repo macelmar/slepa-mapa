@@ -4,6 +4,10 @@ Aplikace na procvičování zeměpisu pro děti kolem 10 let. Má dvě části, 
 a řeky. Ukáže název a dítě ho najde na slepé mapě. Po klepnutí se dozví, jestli
 trefilo, a správné místo se vyznačí zeleně. Tlačítkem Další pokračuje.
 
+Aplikace počítá správné odpovědi v řadě a po chybě začne od nuly. Když dítě
+zvládne v řadě všechna pohoří nebo všechny řeky, dostane gratulaci a může
+pokračovat. Rekord, tedy nejdelší řada, se ukládá v telefonu.
+
 Otevřít: https://macelmar.github.io/slepa-mapa/
 
 ## Uložení na plochu iPhonu
