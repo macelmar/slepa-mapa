@@ -179,12 +179,16 @@
     <option value="pohori">Pohoří Česka</option>
     <option value="reky">Řeky Česka</option>
     <option value="kraje">Kraje Česka</option>
-    <option value="krajska_mesta">Krajská města</option>
+    <option value="mesta_cr">Města Česka</option>
   </optgroup>
   <optgroup label="Pokročilé">
     <option value="staty">Státy Evropy</option>
     <option value="mesta">Města Evropy</option>
     <option value="usa">Státy USA</option>
+  </optgroup>
+  <optgroup label="Všechno dohromady">
+    <option value="cele_cesko">Celé Česko</option>
+    <option value="cela_evropa">Celá Evropa</option>
   </optgroup>
 </select>
 <div id="skore"><p>Správně v řadě: <b id="rada"></b></p><p>Rekord: <b id="rekord"></b></p></div>
@@ -224,6 +228,7 @@ const NEJVETSI_ZVETSENI = 10;
 // ---------- Moduly ----------
 // polozky = co se hledá; každá je plocha, čára (řeky), nebo bod (města, nejmenší státy)
 // sloupec = na šířku mají texty vlastní sloupec vedle mapy
+// casti = smíšený mód: položky několika modulů se střídají a mapa se mění podle otázky
 // balicek = co ještě nepřišlo, rada = počet správných odpovědí v řadě
 const CESKO = { sirka: MAPA.sirka, vyska: MAPA.vyska, podklad: MAPA.obrys };
 const CESKO_S_KRAJI = { ...CESKO, vnitrni: MAPA.kraje.map(k => k.cesta).join("") };
@@ -240,16 +245,19 @@ const MODULY = {
             mimo: "Tady žádná řeka není. Zkus některou z modrých čar." },
   kraje:  { mapa: CESKO, polozky: MAPA.kraje, sousedi: true, ukol: "Najdi kraj:", vsechno: "krajů", rada_uzivateli: NATOC,
             mimo: "Tady žádný kraj není." },
-  krajska_mesta: { mapa: CESKO_S_KRAJI, polozky: MAPA.krajska_mesta, okoli: OKOLI_MESTA, ukol: "Najdi krajské město:", vsechno: "krajských měst", rada_uzivateli: NATOC,
-            mimo: "Tady žádné krajské město není. Zkus některou z teček." },
+  mesta_cr: { mapa: CESKO_S_KRAJI, polozky: MAPA.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: NATOC,
+            mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
   staty:  { mapa: EVROPA, polozky: SVET.evropa.staty, sousedi: true, okoli: OKOLI_STATU, ukol: "Najdi stát:", vsechno: "států", rada_uzivateli: ZVETSI,
             mimo: "Tady žádný z hledaných států není." },
   mesta:  { mapa: PODKLAD_MEST, polozky: SVET.evropa.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: ZVETSI,
             mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
   usa:    { mapa: USA, polozky: SVET.usa.staty, sousedi: true, ukol: "Najdi stát USA:", vsechno: "států USA", rada_uzivateli: ZVETSI,
             mimo: "Tady žádný stát USA není." },
+  cele_cesko:  { casti: ["pohori", "reky", "kraje", "mesta_cr"], vsechno: "míst v Česku" },
+  cela_evropa: { casti: ["staty", "mesta"], vsechno: "míst v Evropě" },
 };
-let modul = null;
+let modul = null;   // co se hraje: balíček, počítadlo a rekord
+let vrstva = null;  // co je na mapě; ve smíšeném módu se mění podle otázky, jinak je to modul sám
 
 const novyPrvek = (cesta, trida) => {
   const prvek = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -260,7 +268,12 @@ const novyPrvek = (cesta, trida) => {
 
 for (const [nazev, m] of Object.entries(MODULY)) {
   Object.assign(m, { balicek: [], rada: 0, rekord: 0, klic: "slepa-mapa-rekord-" + nazev });
+  if (m.casti) {
+    m.polozky = m.casti.flatMap(c => MODULY[c].polozky);
+    continue;
+  }
   for (const p of m.polozky) {
+    p.vrstva = m;
     p.plocha = !p.bod && !m.cary;
     p.trida = p.bod ? "bod" : m.cary ? "cara" : "plocha";
     p.prvek = novyPrvek(p.cesta, p.trida);
@@ -313,11 +326,11 @@ const nejblizsi = (polozky, x, y) => polozky.reduce((nej, p) => {
 // Vrátí, jestli je klepnutí správně, a na co hráč klepl (null = na nic).
 function vyhodnot(x, y, naPixel, mys) {
   const okoliPloch = (mys ? 6 : OKOLI_STATU) * naPixel;
-  const okoliBodu = (modul.okoli ?? 0) * naPixel;
+  const okoliBodu = (vrstva.okoli ?? 0) * naPixel;
   const shoda = (mys ? 1 : 3) * naPixel;  // u hranice nebo soutoku se uzná i hledaný soused
 
-  const bod = nejblizsi(modul.polozky.filter(p => !p.plocha), x, y);
-  const plocha = nejblizsi(modul.polozky.filter(p => p.plocha), x, y);
+  const bod = nejblizsi(vrstva.polozky.filter(p => !p.plocha), x, y);
+  const plocha = nejblizsi(vrstva.polozky.filter(p => p.plocha), x, y);
   const kHledanemu = vzdalenost(hledane, x, y);
 
   // Přesné klepnutí na tečku (Vatikán v Itálii, Malta u Sicílie)
@@ -338,7 +351,7 @@ const prsty = new Map();
 let tazeno = false;  // po tažení nebo roztažení prstů se následující klepnutí nepočítá
 
 function nastavPohled(x, y, zvetseni) {
-  const { sirka, vyska } = modul.mapa;
+  const { sirka, vyska } = vrstva.mapa;
   pohled.zvetseni = Math.max(1, Math.min(NEJVETSI_ZVETSENI, zvetseni));
   pohled.x = Math.max(0, Math.min(sirka - sirka / pohled.zvetseni, x));
   pohled.y = Math.max(0, Math.min(vyska - vyska / pohled.zvetseni, y));
@@ -348,7 +361,7 @@ function nastavPohled(x, y, zvetseni) {
 // Bod displeje v souřadnicích mapy a velikost jednoho pixelu v jednotkách mapy.
 function naMape(clientX, clientY) {
   const r = svg.getBoundingClientRect();
-  const naPixel = modul.mapa.sirka / pohled.zvetseni / r.width;
+  const naPixel = vrstva.mapa.sirka / pohled.zvetseni / r.width;
   return { x: pohled.x + (clientX - r.left) * naPixel, y: pohled.y + (clientY - r.top) * naPixel, naPixel };
 }
 
@@ -412,13 +425,14 @@ function dalsi() {
     if (modul.balicek.at(-1) === hledane) modul.balicek.reverse();
   }
   hledane = modul.balicek.pop();
+  if (hledane.vrstva !== vrstva) ukazVrstvu(hledane.vrstva);
 
-  for (const p of modul.polozky) p.prvek.setAttribute("class", p.trida);
+  for (const p of vrstva.polozky) p.prvek.setAttribute("class", p.trida);
   svg.classList.remove("ceka");
   stitek.textContent = "";
   odpoved.textContent = "";
   odpoved.className = "";
-  ukol.innerHTML = `<small>${modul.ukol}</small>`;
+  ukol.innerHTML = `<small>${vrstva.ukol}</small>`;
   ukol.append(hledane.nazev);
   nastavPohled(0, 0, 1);
   ukazSkore();
@@ -447,17 +461,21 @@ function zapniModul(nazev) {
   // Nezodpovězená otázka se vrátí do balíčku, aby po návratu nechyběla.
   if (hledane && !odpovezeno) modul.balicek.unshift(hledane);
   modul = MODULY[nazev];
-  const { mapa } = modul;
+  dalsi();
+}
+
+function ukazVrstvu(nova) {
+  vrstva = nova;
+  const { mapa } = vrstva;
   document.body.style.setProperty("--pomer", mapa.sirka / mapa.vyska);
   document.body.classList.toggle("sloupec", Boolean(mapa.sloupec));
-  svg.setAttribute("class", [mapa.more ? "okolni" : "", modul.sousedi ? "sousedi" : ""].join(" ").trim());
+  svg.setAttribute("class", [mapa.more ? "okolni" : "", vrstva.sousedi ? "sousedi" : ""].join(" ").trim());
   document.getElementById("obrys").setAttribute("d", mapa.podklad);
   const vnitrni = document.getElementById("vnitrni");  // hranice krajů pod krajskými městy
   mapa.vnitrni ? vnitrni.setAttribute("d", mapa.vnitrni) : vnitrni.removeAttribute("d");
-  document.getElementById("vrstva").replaceChildren(...modul.poradi.map(p => p.prvek));
-  document.getElementById("pasy").replaceChildren(...modul.polozky.filter(p => p.pas).map(p => p.pas));
-  document.getElementById("rada-uzivateli").textContent = modul.rada_uzivateli;
-  dalsi();
+  document.getElementById("vrstva").replaceChildren(...vrstva.poradi.map(p => p.prvek));
+  document.getElementById("pasy").replaceChildren(...vrstva.polozky.filter(p => p.pas).map(p => p.pas));
+  document.getElementById("rada-uzivateli").textContent = vrstva.rada_uzivateli;
 }
 
 // Vyznačí hledané místo a čeká na tlačítko Další.
@@ -470,7 +488,7 @@ function ukazSpravne() {
   if (!hledane.plocha) hledane.prvek.parentNode.append(hledane.prvek);  // nahoru, aby ji nic nepřekrylo
   stitek.textContent = hledane.nazev;
   // Popisek má na každém displeji aspoň 14 px.
-  const { sirka, vyska } = modul.mapa;
+  const { sirka, vyska } = vrstva.mapa;
   const pismo = Math.max(24, 14 * sirka / svg.getBoundingClientRect().width);
   stitek.style.fontSize = pismo + "px";
   const pul = stitek.getBBox().width / 2 + 8;
@@ -510,7 +528,7 @@ svg.addEventListener("click", udalost => {
     const celkem = modul.polozky.length;
     if (modul.rada % celkem === 0) {
       // Všechno v řadě bez chyby: gratulace a celá mapa zezelená. Pokračuje se dál.
-      for (const p of modul.polozky) p.prvek.classList.add("dobre");
+      for (const p of vrstva.polozky) p.prvek.classList.add("dobre");
       odpoved.textContent = modul.rada === celkem
         ? `Gratuluju! Všech ${celkem} ${modul.vsechno} v řadě správně!`
         : `Gratuluju! Už ${modul.rada} správně v řadě!`;
@@ -523,7 +541,7 @@ svg.addEventListener("click", udalost => {
   }
 
   if (!kliknute) {
-    odpoved.textContent = modul.mimo;
+    odpoved.textContent = vrstva.mimo;
     odpoved.className = "napoveda";
     return;
   }

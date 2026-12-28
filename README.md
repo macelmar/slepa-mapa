@@ -9,10 +9,15 @@ Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači k
 | Pohoří Česka | 13 | základní |
 | Řeky Česka | 15 | základní |
 | Kraje Česka | 14 | základní |
-| Krajská města | 13 | základní |
+| Města Česka | 30 | základní |
 | Státy Evropy | 47 | pokročilé |
 | Města Evropy | 70 | pokročilé |
 | Státy USA | 50 | pokročilé |
+| Celé Česko | 72 | všechno dohromady |
+| Celá Evropa | 117 | všechno dohromady |
+
+V módu Celé Česko se střídají pohoří, řeky, kraje a města, v módu Celá Evropa státy
+a města. Mapa se přepíná podle otázky.
 
 Aplikace počítá správné odpovědi v řadě a po chybě začne od nuly. Kdo zvládne
 v řadě celý modul, dostane gratulaci a může pokračovat. Rekord, tedy nejdelší
@@ -43,6 +48,8 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
 
 ## Výběr států a měst
 
+- Města Česka: 30 největších podle [Demografické ročenky měst ČSÚ](https://csu.gov.cz/produkty/demograficka-rocenka-mest-2016-2025),
+  stav k 31. 12. 2025. Poslední je Znojmo (33 989 obyvatel), první pod čarou Třinec (33 523).
 - Státy Evropy: 43 členských států OSN, které leží v Evropě celé nebo zčásti, a k nim
   Vatikán, Kosovo, Kypr a Turecko. Gruzie, Arménie, Ázerbájdžán a Kazachstán
   chybí, protože se u nás učí jako Asie. Krym je zakreslený jako součást Ukrajiny.
@@ -59,10 +66,10 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
 | soubor | obsah |
 |---|---|
 | `index.html` | celá aplikace |
-| `mapa-data.js` | Česko: obrys, pohoří, řeky, kraje, krajská města; generuje `priprava/01_mapa.R` |
+| `mapa-data.js` | Česko: obrys, pohoří, řeky, kraje, města; generuje `priprava/01_mapa.R` |
 | `mapa-svet.js` | Evropa a USA; generuje `priprava/03_svet.R` |
 | `sw.js` | fungování bez internetu; generuje `priprava/04_offline.R` |
-| `priprava/01_mapa.R` | seznam pohoří a řek, převod do mapy |
+| `priprava/01_mapa.R` | seznam pohoří, řek a měst Česka, převod do mapy |
 | `priprava/02_ikona.R` | ikona na plochu |
 | `priprava/03_svet.R` | seznam států a měst, převod do mapy |
 | `priprava/04_offline.R` | označení verze, spustit před každým nahráním |

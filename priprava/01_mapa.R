@@ -1,6 +1,6 @@
 # 01_mapa.R
 # Z dat ČÚZK vyrobí mapa-data.js pro aplikaci: obrys ČR, pohoří, řeky,
-# kraje a krajská města.
+# kraje a největší města.
 # Spuštění z kořene projektu: Rscript priprava/01_mapa.R
 #
 # Zdroj hranic a toků: ČÚZK, licence CC BY 4.0, staženo 2026-12-28, EPSG:32633,
@@ -11,7 +11,7 @@
 #                    vrstva 102 (osy toků, souvislé i přes přehrady), výběr podle NAMN1
 #   kraje:           https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer
 #                    vrstva 17 (vyšší územní samosprávné celky a Praha)
-#   krajska_mesta:   DATA250 jako řeky, vrstvy 7-9 (názvy měst), výběr podle NAMN1
+#   ceska_mesta:     DATA250 jako řeky, vrstvy 7-10 (názvy měst), výběr podle NAMN1
 #
 # Výběr učiva (pohoří a řeky): materiály Metodického portálu RVP (NPI, organizace MŠMT)
 #   B, C a D portál řadí do 1. stupně, 2. období (4. a 5. třída), ověřeno 2026-12-28.
@@ -38,8 +38,8 @@ podcelky_1 <- st_read(here("priprava", "data_raw", "podcelky_1.geojson"), quiet 
 podcelky_2 <- st_read(here("priprava", "data_raw", "podcelky_2.geojson"), quiet = TRUE)
 osy_rek    <- st_read(here("priprava", "data_raw", "reky_osy.geojson"), quiet = TRUE)
 kraje_cuzk <- st_read(here("priprava", "data_raw", "kraje.geojson"), quiet = TRUE)
-mesta_cuzk <- st_read(here("priprava", "data_raw", "krajska_mesta.geojson"), quiet = TRUE)
-stopifnot(nrow(kraje_cuzk) == 14, nrow(mesta_cuzk) == 13)   # Praha je sídlem i Středočeského kraje
+mesta_cuzk <- st_read(here("priprava", "data_raw", "ceska_mesta.geojson"), quiet = TRUE)
+stopifnot(nrow(kraje_cuzk) == 14, nrow(mesta_cuzk) == 30)
 cat("celky:", nrow(celky), " podcelky:", nrow(podcelky_1) + nrow(podcelky_2),
     " useky rek:", nrow(osy_rek), "\n")
 
@@ -191,22 +191,22 @@ for (i in seq_along(kraje)) {
 }
 cat("kraje:", length(kraje), " plocha celkem [km2]:", round(sum(as.numeric(st_area(kraje_cuzk))) / 1e6), "\n")
 
-# ---- 7. Krajská města ---------------------------------------------------------
-# Každé město musí ležet v jiném kraji, jen Středočeský zůstane bez města.
-v_kraji <- kraje_cuzk$nazev[unlist(st_intersects(mesta_cuzk, kraje_cuzk))]
-print(data.frame(mesto = mesta_cuzk$NAMN1, kraj = v_kraji))
-stopifnot(!anyDuplicated(v_kraji), setdiff(kraje_cuzk$nazev, v_kraji) == "Středočeský kraj")
+# ---- 7. Největší města --------------------------------------------------------
+# 30 největších měst podle ČSÚ (Demografická ročenka měst, stav k 31. 12. 2025).
+# Poslední je Znojmo (33 989), pod čarou zůstal Třinec (33 523). Sloupec PPL v datech
+# ČÚZK je starší, pořadí se podle něj neurčuje.
+stopifnot(all(lengths(st_intersects(mesta_cuzk, kraje_cuzk)) == 1))   # každé leží v Česku
 xy <- st_coordinates(mesta_cuzk)
-krajska_mesta <- lapply(seq_len(nrow(mesta_cuzk)), function(i) {
+mesta <- lapply(seq_len(nrow(mesta_cuzk)), function(i) {
   s <- c(round((xy[i, 1] - ramec[["xmin"]]) * meritko + okraj, 1),
          round((ramec[["ymax"]] - xy[i, 2]) * meritko + okraj, 1))
   list(nazev = mesta_cuzk$NAMN1[i],
-       mn = mesta_cuzk$NAMN1[i] %in% c("České Budějovice", "Karlovy Vary", "Pardubice"),
+       mn = mesta_cuzk$NAMN1[i] %in% c("České Budějovice", "Karlovy Vary", "Pardubice", "Teplice"),
        bod = TRUE, stitek = s, cesta = sprintf("M%s,%sL%s,%s", s[1], s[2], s[1], s[2]))
 })
 
 # ---- 8. Zápis -----------------------------------------------------------------
-vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky, kraje = kraje, krajska_mesta = krajska_mesta)
+vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky, kraje = kraje, mesta = mesta)
 writeLines(c("// Vygenerováno skriptem priprava/01_mapa.R, neupravovat ručně.",
              "// Hranice pohoří a krajů, toky řek: ČÚZK, CC BY 4.0, zjednodušeno.",
              paste0("const MAPA = ", toJSON(vystup, auto_unbox = TRUE), ";")),
@@ -216,7 +216,7 @@ writeLines(c("// Vygenerováno skriptem priprava/01_mapa.R, neupravovat ručně.
 zapsano <- sub(";$", "", sub("^const MAPA = ", "", readLines(here("mapa-data.js"), encoding = "UTF-8")[3]))
 stopifnot(identical(fromJSON(zapsano)$pohori$nazev, sapply(pohori, function(p) p$nazev)),
           identical(fromJSON(zapsano)$kraje$nazev, kraje_cuzk$nazev),
-          identical(fromJSON(zapsano)$krajska_mesta$nazev, mesta_cuzk$NAMN1),
+          identical(fromJSON(zapsano)$mesta$nazev, mesta_cuzk$NAMN1),
           identical(fromJSON(zapsano)$reky$nazev, sapply(reky, function(r) r$nazev)),
           !grepl("<[0-9a-f]{2}>", zapsano))
 cat("pohori:", length(pohori), " reky:", length(reky),
