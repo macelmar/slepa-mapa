@@ -8,10 +8,10 @@ Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači k
 |---|---|---|
 | Pohoří Česka | 13 | děti, 4. a 5. třída |
 | Řeky Česka | 15 | děti, 4. a 5. třída |
-| Kraje Česka | 14 | dospělí |
-| Státy Evropy | 47 | dospělí |
-| Města Evropy | 73 | dospělí |
-| Státy USA | 50 | dospělí |
+| Kraje Česka | 14 | pokročilí |
+| Státy Evropy | 47 | pokročilí |
+| Města Evropy | 73 | pokročilí |
+| Státy USA | 50 | pokročilí |
 
 Aplikace počítá správné odpovědi v řadě a po chybě začne od nuly. Kdo zvládne
 v řadě celý modul, dostane gratulaci a může pokračovat. Rekord, tedy nejdelší
