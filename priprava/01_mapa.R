@@ -1,6 +1,6 @@
 # 01_mapa.R
 # Z dat ČÚZK vyrobí mapa-data.js pro aplikaci: obrys ČR, pohoří, řeky,
-# kraje a největší města.
+# kraje, největší města, nejvyšší hory, přehrady a nížiny.
 # Spuštění z kořene projektu: Rscript priprava/01_mapa.R
 #
 # Zdroj hranic a toků: ČÚZK, licence CC BY 4.0, staženo 2026-12-28, EPSG:32633,
@@ -12,14 +12,17 @@
 #   kraje:           https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer
 #                    vrstva 17 (vyšší územní samosprávné celky a Praha)
 #   ceska_mesta:     DATA250 jako řeky, vrstvy 7-10 (názvy měst), výběr podle NAMN1
+#   ceske_hory:      DATA250, vrstva 18 (kótované body), výběr podle jména a výšky ZV2
+#   nadrze:          DATA250, vrstva 108 (vodní plochy), výběr podle NAMN1
 #
-# Výběr učiva (pohoří a řeky): materiály Metodického portálu RVP (NPI, organizace MŠMT)
+# Výběr učiva (pohoří, hory, řeky, přehrady a nížiny): materiály Metodického portálu RVP (NPI, organizace MŠMT)
 #   B, C a D portál řadí do 1. stupně, 2. období (4. a 5. třída), ověřeno 2026-12-28.
 #   A  hodina vlastivědy pro 4. ročník, mojeedu.npi.cz, kód portal-237
 #   B  pracovní list Řeky a jejich přítoky, kód dum-d827, úkol 1
 #   C  pracovní list Vodstvo ČR, kód dum-d356
 #   D  pracovní list Pohoří, hory a nížiny ČR, kód dum-d826, úkol 1
 #   pohoří = všech 13 z D (obsahuje i všech 6 z A)
+#   hory a nížiny = všech 13 hor a 4 nížiny z D; přehrady = všech 8 z B, úkol 3
 #   řeky   = všech 8 z A a k nim řeky, které jsou zároveň v B i C (7 dalších)
 
 # Bez UTF-8 by R zapsal "Hrub<c3><bd> Jeseník". Rscript se tu spouští v locale "C",
@@ -39,6 +42,9 @@ podcelky_2 <- st_read(here("priprava", "data_raw", "podcelky_2.geojson"), quiet 
 osy_rek    <- st_read(here("priprava", "data_raw", "reky_osy.geojson"), quiet = TRUE)
 kraje_cuzk <- st_read(here("priprava", "data_raw", "kraje.geojson"), quiet = TRUE)
 mesta_cuzk <- st_read(here("priprava", "data_raw", "ceska_mesta.geojson"), quiet = TRUE)
+hory_cuzk <- st_read(here("priprava", "data_raw", "ceske_hory.geojson"), quiet = TRUE)
+nadrze_cuzk <- st_read(here("priprava", "data_raw", "nadrze.geojson"), quiet = TRUE)
+stopifnot(nrow(hory_cuzk) == 13, nrow(nadrze_cuzk) == 10)   # Nové Mlýny mají tři nádrže
 stopifnot(nrow(kraje_cuzk) == 14, nrow(mesta_cuzk) == 30)
 cat("celky:", nrow(celky), " podcelky:", nrow(podcelky_1) + nrow(podcelky_2),
     " useky rek:", nrow(osy_rek), "\n")
@@ -53,6 +59,8 @@ jednotky <- st_make_valid(suppressWarnings(st_set_crs(jednotky, 32633)))
 osy_rek  <- suppressWarnings(st_set_crs(osy_rek, 32633))
 kraje_cuzk <- st_make_valid(suppressWarnings(st_set_crs(kraje_cuzk, 32633)))
 mesta_cuzk <- suppressWarnings(st_set_crs(mesta_cuzk, 32633))
+hory_cuzk <- suppressWarnings(st_set_crs(hory_cuzk, 32633))
+nadrze_cuzk <- st_make_valid(suppressWarnings(st_set_crs(nadrze_cuzk, 32633)))
 
 # ---- 2. Seznam pohoří a řek ---------------------------------------------------
 # mn = množné číslo (Krkonoše jsou / Šumava je)
@@ -71,6 +79,14 @@ pohori <- list(
   list(nazev = "Brdy",                    mn = TRUE,  zdroj = c("05A5A", "05A5B")),
   list(nazev = "Bílé Karpaty",            mn = TRUE,  zdroj = "09C2"),
   list(nazev = "Moravskoslezské Beskydy", mn = TRUE,  zdroj = "09E3")
+)
+# Polabská nížina nemá přesnou hranici. Tady je to Středolabská, Východolabská
+# a Dolnooharská tabule, tedy rovina kolem Labe zhruba od Jaroměře po Lovosice.
+niziny <- list(
+  list(nazev = "Polabská nížina",        mn = FALSE, zdroj = c("06B3", "06C1", "06B1")),
+  list(nazev = "Dyjsko-svratecký úval",  mn = FALSE, zdroj = "08A1"),
+  list(nazev = "Hornomoravský úval",     mn = FALSE, zdroj = "08A3"),
+  list(nazev = "Dolnomoravský úval",     mn = FALSE, zdroj = "10A1")
 )
 # Vltava je i s Teplou Vltavou a Dyje s Moravskou Dyjí, aby řeky začínaly tam,
 # kde se učí jejich pramen (Šumava, Českomoravská vrchovina).
@@ -93,7 +109,7 @@ reky <- list(
 )
 kraje <- lapply(kraje_cuzk$nazev, function(k) list(nazev = k, mn = FALSE))
 # Každý kód musí v datech existovat právě jednou a každá řeka aspoň jednou.
-kody <- unlist(lapply(pohori, function(p) p$zdroj))
+kody <- unlist(lapply(c(pohori, niziny), function(p) p$zdroj))
 toky <- unlist(lapply(reky, function(r) r$zdroj))
 stopifnot(all(table(factor(jednotky$kod[jednotky$kod %in% kody], levels = kody)) == 1),
           all(toky %in% osy_rek$NAMN1))
@@ -110,9 +126,10 @@ meritko <- (1000 - 2 * okraj) / (ramec[["xmax"]] - ramec[["xmin"]])
 vyska   <- ceiling((ramec[["ymax"]] - ramec[["ymin"]]) * meritko + 2 * okraj)
 cat("rozmer mapy: 1000 x", vyska, " | 1 jednotka =", round(1 / meritko), "m\n")
 
-# ---- 4. Plochy: pohoří a obrys ------------------------------------------------
+# ---- 4. Plochy: pohoří, nížiny a obrys ------------------------------------------------
 # km2 slouží ke kontrole: Šumava asi 1 700, Krkonoše asi 460.
-tvary <- c(lapply(pohori, function(p) st_union(jednotky[jednotky$kod %in% p$zdroj, ])), list(obrys))
+plochy <- c(pohori, niziny)
+tvary <- c(lapply(plochy, function(p) st_union(jednotky[jednotky$kod %in% p$zdroj, ])), list(obrys))
 cesty <- character(length(tvary))
 for (i in seq_along(tvary)) {
   tvar <- st_cast(st_simplify(tvary[[i]], dTolerance = 200), "POLYGON")
@@ -129,14 +146,16 @@ for (i in seq_along(tvary)) {
     }
   }
   cesty[i] <- cesta
-  if (i > length(pohori)) break
-  cat(sprintf("%-26s %6.0f km2  casti: %d\n", pohori[[i]]$nazev, sum(as.numeric(st_area(tvar))) / 1e6, length(tvar)))
+  if (i > length(plochy)) break
+  cat(sprintf("%-26s %6.0f km2  casti: %d\n", plochy[[i]]$nazev, sum(as.numeric(st_area(tvar))) / 1e6, length(tvar)))
   bod <- st_coordinates(st_point_on_surface(tvary[[i]]))
-  pohori[[i]]$stitek <- c(round((bod[1] - ramec[["xmin"]]) * meritko + okraj),
+  plochy[[i]]$stitek <- c(round((bod[1] - ramec[["xmin"]]) * meritko + okraj),
                           round((ramec[["ymax"]] - bod[2]) * meritko + okraj))
-  pohori[[i]]$cesta <- cesta
-  pohori[[i]]$zdroj <- NULL
+  plochy[[i]]$cesta <- cesta
+  plochy[[i]]$zdroj <- NULL
 }
+pohori <- plochy[seq_along(pohori)]
+niziny <- plochy[-seq_along(pohori)]
 
 # ---- 5. Čáry: řeky ------------------------------------------------------------
 # km slouží ke kontrole: Vltava asi 430, Labe v ČR asi 370, Morava asi 270.
@@ -205,8 +224,41 @@ mesta <- lapply(seq_len(nrow(mesta_cuzk)), function(i) {
        bod = TRUE, stitek = s, cesta = sprintf("M%s,%sL%s,%s", s[1], s[2], s[1], s[2]))
 })
 
-# ---- 8. Zápis -----------------------------------------------------------------
-vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky, kraje = kraje, mesta = mesta)
+# ---- 8. Nejvyšší hory, přehrady a nížiny ---------------------------------------
+# Ke každé hoře výška a pohoří; po správné odpovědi se ukážou. Hora má ležet v pohoří,
+# ke kterému se píše, výpis ukazuje vzdálenost v km (má být 0 nebo blízko nuly).
+hory_v <- c("Klínovec" = "Krušné hory", "Velká Javořina" = "Bílé Karpaty", "Sněžka" = "Krkonoše",
+            "Lysá hora" = "Moravskoslezské Beskydy", "Praděd" = "Hrubý Jeseník", "Čerchov" = "Český les",
+            "Plechý" = "Šumava", "Javořice" = "Českomoravská vrchovina", "Milešovka" = "České středohoří",
+            "Luž" = "Lužické hory", "Tok" = "Brdy", "Smrk" = "Jizerské hory", "Velká Deštná" = "Orlické hory")
+nazvy_pohori <- sapply(pohori, function(p) p$nazev)
+stopifnot(setequal(hory_v, nazvy_pohori), setequal(names(hory_v), hory_cuzk$NAMN1))
+xy <- st_coordinates(hory_cuzk)
+hory <- lapply(seq_len(nrow(hory_cuzk)), function(i) {
+  kde <- hory_v[[hory_cuzk$NAMN1[i]]]
+  cat(sprintf("%-15s %5d m  %-26s %.1f km\n", hory_cuzk$NAMN1[i], hory_cuzk$ZV2[i], kde,
+              as.numeric(st_distance(hory_cuzk[i, ], tvary[[match(kde, nazvy_pohori)]])) / 1000))
+  s <- c(round((xy[i, 1] - ramec[["xmin"]]) * meritko + okraj, 1), round((ramec[["ymax"]] - xy[i, 2]) * meritko + okraj, 1))
+  list(nazev = hory_cuzk$NAMN1[i], mn = FALSE, bod = TRUE,
+       dodatek = paste0(format(hory_cuzk$ZV2[i], big.mark = "\u00a0"), " m, ", kde),
+       stitek = s, cesta = sprintf("M%s,%sL%s,%s", s[1], s[2], s[1], s[2]))
+})
+
+nadrze_v <- list(Lipno = c("Lipno I", "Vltava", F), Orlík = c("Orlík", "Vltava", F), Slapy = c("Slapy", "Vltava", T),
+                 Švihov = c("Švihov", "Želivka", F), Nechranice = c("Nechranice", "Ohře", T), Dalešice = c("Dalešice", "Jihlava", T),
+                 Vranov = c("Vranov", "Dyje", F), "Nové Mlýny" = c("Nové Mlýny", "Dyje", T))
+nadrze <- lapply(names(nadrze_v), function(jmeno) {
+  tvar <- st_union(nadrze_cuzk[startsWith(nadrze_cuzk$NAMN1, paste("vodní nádrž", nadrze_v[[jmeno]][1])), ])
+  xy <- st_coordinates(suppressWarnings(st_point_on_surface(tvar)))
+  s <- c(round((xy[1] - ramec[["xmin"]]) * meritko + okraj, 1), round((ramec[["ymax"]] - xy[2]) * meritko + okraj, 1))
+  list(nazev = jmeno, mn = as.logical(nadrze_v[[jmeno]][3]), bod = TRUE, druh = "nadrz", ukol = "Najdi přehradu:",
+       dodatek = paste("Řeka", nadrze_v[[jmeno]][2]), stitek = s, cesta = sprintf("M%s,%sL%s,%s", s[1], s[2], s[1], s[2]))
+})
+niziny <- lapply(niziny, function(p) c(p, list(druh = "nizina", ukol = "Najdi nížinu:")))
+
+# ---- 9. Zápis -----------------------------------------------------------------
+vystup <- list(sirka = 1000, vyska = vyska, obrys = cesty[length(cesty)], pohori = pohori, reky = reky, kraje = kraje, mesta = mesta,
+               hory = hory, vody = c(niziny, nadrze))
 writeLines(c("// Vygenerováno skriptem priprava/01_mapa.R, neupravovat ručně.",
              "// Hranice pohoří a krajů, toky řek: ČÚZK, CC BY 4.0, zjednodušeno.",
              paste0("const MAPA = ", toJSON(vystup, auto_unbox = TRUE), ";")),
@@ -219,6 +271,7 @@ stopifnot(identical(fromJSON(zapsano)$pohori$nazev, sapply(pohori, function(p) p
           identical(fromJSON(zapsano)$mesta$nazev, mesta_cuzk$NAMN1),
           identical(fromJSON(zapsano)$reky$nazev, sapply(reky, function(r) r$nazev)),
           !grepl("<[0-9a-f]{2}>", zapsano))
+cat("hory:", length(hory), " prehrady a niziny:", length(niziny) + length(nadrze), "\n")
 cat("pohori:", length(pohori), " reky:", length(reky),
     " velikost [kB]:", round(file.size(here("mapa-data.js")) / 1024), "\n")
 sessionInfo()

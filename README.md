@@ -7,22 +7,28 @@ Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači k
 | modul | počet | část |
 |---|---|---|
 | Pohoří Česka | 13 | základní |
+| Nejvyšší hory Česka | 13 | základní |
 | Řeky Česka | 15 | základní |
+| Přehrady a nížiny Česka | 12 | základní |
 | Kraje Česka | 14 | základní |
 | Města Česka | 30 | základní |
 | Státy Evropy | 47 | pokročilé |
+| Hlavní města Evropy | 38 | pokročilé |
 | Města Evropy | 51 | pokročilé |
 | Města EU+ | 50 | pokročilé |
+| Pohoří a řeky Evropy | 39 | pokročilé |
 | Státy USA | 50 | pokročilé |
-| Celé Česko | 72 | všechno dohromady |
-| Celá Evropa | 98 | všechno dohromady |
+| Celé Česko | 97 | všechno dohromady |
+| Celá Evropa | 175 | všechno dohromady |
 
-V módu Celé Česko se střídají pohoří, řeky, kraje a města, v módu Celá Evropa státy
-a města. Mapa se přepíná podle otázky.
+V módech Celé Česko a Celá Evropa se střídají všechny české nebo evropské moduly.
+Mapa se přepíná podle otázky. U hor se po správné odpovědi ukáže výška a pohoří,
+u přehrad řeka. U hlavních měst se zadá město a hledá se stát.
 
 Aplikace počítá správné odpovědi v řadě a po chybě začne od nuly. Kdo zvládne
 v řadě celý modul, dostane gratulaci a může pokračovat. Rekord, tedy nejdelší
-řada, se ukládá v telefonu pro každý modul zvlášť.
+řada, se ukládá v telefonu pro každý modul zvlášť. Ukládá se i rozehraná hra, takže
+řada nezmizí, když telefon aplikaci zavře.
 
 Otevřít: https://macelmar.github.io/slepa-mapa/
 
@@ -33,7 +39,7 @@ Otevřít: https://macelmar.github.io/slepa-mapa/
 3. Jednou aplikaci z plochy otevři s internetem. Uloží se do telefonu a dál funguje
    i bez připojení. Nová verze se stáhne sama a ukáže se při dalším otevření.
 
-## Výběr pohoří a řek
+## Výběr českých pohoří, hor, řek, přehrad a nížin
 
 Rámcový vzdělávací program (RVP ZV) žádný seznam pohoří ani řek nepředepisuje.
 Výběr vychází z materiálů Metodického portálu RVP, který provozuje Národní
@@ -46,6 +52,12 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
   jsou zároveň v pracovních listech [Řeky a jejich přítoky](https://mojeedu.npi.cz/produkt/reky-a-jejich-pritoky-dum-d827)
   a [Vodstvo ČR](https://mojeedu.npi.cz/produkt/vodstvo-cr-dum-d356)
   (Jizera, Otava, Lužnice, Svratka, Svitava, Jihlava, Opava).
+
+- Nejvyšší hory (13) a nížiny (4): všechny z listu Pohoří, hory a nížiny ČR.
+- Přehrady (8): všechny z listu Řeky a jejich přítoky.
+
+Polabská nížina nemá přesnou hranici. Na mapě je to Středolabská, Východolabská
+a Dolnooharská tabule.
 
 ## Výběr států a měst
 
@@ -61,6 +73,10 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
 - Města EU+: 50 největších měst Evropské unie, Norska a Švýcarska. Poslední je Janov
   (566 247 obyvatel), první pod čarou Drážďany (564 904). Z Norska se vešlo Oslo, ze
   Švýcarska žádné město, největší Curych má 440 935 obyvatel.
+- Hlavní města Evropy: chybí státy na východ od Kyjeva a Monako, San Marino a Vatikán,
+  kde se město jmenuje stejně jako stát.
+- Pohoří a řeky Evropy: 15 pohoří a 24 velkých řek, výběr autora aplikace. Plochy pohoří
+  jsou jen přibližné. Chybí řeky a pohoří Ruska, Ukrajiny a Kavkazu.
 - Brusel se v obou modulech počítá jako celý region. Počty obyvatel jsou z anglické
   Wikipedie, stav 28. a 29. 12. 2026
   ([seznam evropských měst](https://en.wikipedia.org/wiki/List_of_European_cities_by_population_within_city_limits),
@@ -73,7 +89,7 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
 | soubor | obsah |
 |---|---|
 | `index.html` | celá aplikace |
-| `mapa-data.js` | Česko: obrys, pohoří, řeky, kraje, města; generuje `priprava/01_mapa.R` |
+| `mapa-data.js` | Česko: obrys, pohoří, hory, řeky, přehrady, nížiny, kraje, města; generuje `priprava/01_mapa.R` |
 | `mapa-svet.js` | Evropa a USA; generuje `priprava/03_svet.R` |
 | `sw.js` | fungování bez internetu; generuje `priprava/04_offline.R` |
 | `priprava/01_mapa.R` | seznam pohoří, řek a měst Česka, převod do mapy |
