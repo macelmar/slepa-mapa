@@ -11,10 +11,11 @@ Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači k
 | Kraje Česka | 14 | základní |
 | Města Česka | 30 | základní |
 | Státy Evropy | 47 | pokročilé |
-| Města Evropy | 70 | pokročilé |
+| Města Evropy | 51 | pokročilé |
+| Města EU+ | 50 | pokročilé |
 | Státy USA | 50 | pokročilé |
 | Celé Česko | 72 | všechno dohromady |
-| Celá Evropa | 117 | všechno dohromady |
+| Celá Evropa | 98 | všechno dohromady |
 
 V módu Celé Česko se střídají pohoří, řeky, kraje a města, v módu Celá Evropa státy
 a města. Mapa se přepíná podle otázky.
@@ -55,11 +56,17 @@ do předmětu Člověk a jeho svět, 1. stupeň, 2. období, tedy do 4. a 5. tř
   chybí, protože se u nás učí jako Asie. Krym je zakreslený jako součást Ukrajiny.
   Šest nejmenších států je na mapě jako tečka.
 - Města Evropy: všechna nad 700 tisíc obyvatel (v hranicích města) a největší město
-  každého dalšího státu kromě těch šesti nejmenších. Mapa končí kousek za
-  Volgogradem, takže na ní není Perm, Ufa a Samara. Brusel se počítá jako celý
-  region. Počty obyvatel jsou z anglické Wikipedie, stav 28. 12. 2026
+  každého dalšího státu. Chybí Rusko, Ukrajina, Bělorusko, Moldavsko a Kypr, které leží
+  na východě, a šest nejmenších států.
+- Města EU+: 50 největších měst Evropské unie, Norska a Švýcarska. Poslední je Janov
+  (566 247 obyvatel), první pod čarou Drážďany (564 904). Z Norska se vešlo Oslo, ze
+  Švýcarska žádné město, největší Curych má 440 935 obyvatel.
+- Brusel se v obou modulech počítá jako celý region. Počty obyvatel jsou z anglické
+  Wikipedie, stav 28. a 29. 12. 2026
   ([seznam evropských měst](https://en.wikipedia.org/wiki/List_of_European_cities_by_population_within_city_limits),
   [seznam měst v EU](https://en.wikipedia.org/wiki/List_of_cities_in_the_European_Union_by_population_within_city_limits)).
+- Mapa Evropy končí na východní hranici Ukrajiny. Z Ruska a Turecka je vidět západní
+  část, Afrika a Blízký východ se nekreslí.
 
 ## Soubory
 

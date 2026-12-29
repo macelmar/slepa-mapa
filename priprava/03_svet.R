@@ -10,7 +10,7 @@
 #   List of European cities by population within city limits (nad 1 milion),
 #   List of cities in the European Union by population within city limits,
 #   List of cities and towns in Russia by population, List of cities in Ukraine,
-#   List of English districts by population
+#   List of English districts by population; Oslo, Zürich a Brusel z jejich článků
 
 invisible(Sys.setlocale("LC_CTYPE", "en_US.UTF-8"))   # jinak se rozbije diakritika
 stopifnot(l10n_info()[["UTF-8"]])
@@ -77,90 +77,95 @@ CHE,Švýcarsko,F
 TUR,Turecko,F
 UKR,Ukrajina,F
 VAT,Vatikán,T", colClasses = c("character", "character", "logical"), encoding = "UTF-8")
+# EU, Norsko a Švýcarsko: na mapě modulu s městy EU jsou zvýrazněné.
+eu_plus <- c("AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "IRL",
+             "ITA", "LVA", "LTU", "LUX", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE", "NOR", "CHE")
+stopifnot(length(eu_plus) == 27 + 2, all(eu_plus %in% staty$kod))
 stopifnot(nrow(staty) == 47, !anyDuplicated(staty$kod), all(staty$kod %in% staty_ne$ADM0_A3))
 
 # ---- 2. Evropská města: seznam ------------------------------------------------
-# Všechna města na mapě nad 700 tisíc obyvatel (Perm, Ufa a Samara jsou za okrajem)
-# a největší město každého dalšího státu
-# (kromě států kreslených tečkou). Belgie: Brusel, počítaný jako celý region.
-# ne = název v Natural Earth, mn = TRUE: množné číslo (Atény jsou).
-mesta <- read.csv(text = "nazev,ne,kod,mn
-Istanbul,Istanbul,TUR,F
-Moskva,Moscow,RUS,F
-Londýn,London,GBR,F
-Petrohrad,St.  Petersburg,RUS,F
-Berlín,Berlin,DEU,F
-Madrid,Madrid,ESP,F
-Kyjev,Kyiv,UKR,F
-Řím,Rome,ITA,F
-Paříž,Paris,FRA,F
-Vídeň,Vienna,AUT,F
-Minsk,Minsk,BLR,F
-Hamburk,Hamburg,DEU,F
-Varšava,Warsaw,POL,F
-Barcelona,Barcelona,ESP,F
-Bukurešť,Bucharest,ROU,F
-Bělehrad,Belgrade,SRB,F
-Budapešť,Budapest,HUN,F
-Mnichov,Munich,DEU,F
-Charkov,Kharkiv,UKR,F
-Praha,Prague,CZE,F
-Milán,Milan,ITA,F
-Kazaň,Kazan,RUS,F
-Sofie,Sofia,BGR,F
-Nižnij Novgorod,Nizhny Novgorod,RUS,F
-Birmingham,Birmingham,GBR,F
-Krasnodar,Krasnodar,RUS,F
-Rostov na Donu,Rostov,RUS,F
-Voroněž,Voronezh,RUS,F
-Kolín nad Rýnem,Cologne,DEU,F
-Volgograd,Volgograd,RUS,F
-Oděsa,Odessa,UKR,F
-Stockholm,Stockholm,SWE,F
-Dnipro,Dnipro,UKR,F
-Amsterdam,Amsterdam,NLD,F
-Neapol,Naples,ITA,F
-Doněck,Donetsk,UKR,F
-Saratov,Saratov,RUS,F
-Marseille,Marseille,FRA,F
-Turín,Turin,ITA,F
-Valencie,Valencia,ESP,F
-Leeds,Leeds,GBR,F
-Krakov,Kraków,POL,F
-Záhřeb,Zagreb,HRV,F
-Frankfurt nad Mohanem,Frankfurt,DEU,F
-Oslo,Oslo,NOR,F
-Lvov,Lviv,UKR,F
-Záporoží,Zaporizhzhya,UKR,F
-Zaragoza,Zaragoza,ESP,F
-Sevilla,Seville,ESP,F
-Brusel,Brussels,BEL,F
-Helsinky,Helsinki,FIN,T
-Kodaň,København,DNK,F
-Lisabon,Lisbon,PRT,F
-Atény,Athens,GRC,T
-Vilnius,Vilnius,LTU,F
-Dublin,Dublin,IRL,F
-Riga,Riga,LVA,F
-Kišiněv,Chișinău,MDA,F
-Bratislava,Bratislava,SVK,F
-Curych,Zürich,CHE,F
-Tallinn,Tallinn,EST,F
-Skopje,Skopje,MKD,F
-Tirana,Tirana,ALB,F
-Lublaň,Ljubljana,SVN,F
-Sarajevo,Sarajevo,BIH,F
-Priština,Pristina,KOS,F
-Podgorica,Podgorica,MNE,F
-Reykjavík,Reykjavík,ISL,F
-Nikósie,Nicosia,CYP,F
-Lucemburk,Luxembourg,LUX,F", colClasses = c(rep("character", 3), "logical"), encoding = "UTF-8", strip.white = FALSE)
-stopifnot(!anyDuplicated(mesta$nazev))
+# Dva moduly z jedné tabulky (T = město do modulu patří):
+#   evropa = města nad 700 tisíc obyvatel a největší město každého dalšího státu, bez
+#            Ruska, Ukrajiny, Běloruska, Moldavska a Kypru (na východ od Kyjeva) a bez
+#            států kreslených tečkou
+#   eu     = 50 největších měst EU, Norska a Švýcarska. Poslední je Janov (566 247), pod
+#            čarou zůstaly Drážďany (564 904). Z Norska se vejde Oslo (724 290), ze
+#            Švýcarska nic, největší Curych má 440 935 obyvatel.
+# Brusel se počítá jako celý region (1 249 597), jinak by hlavní město EU chybělo.
+# ne = název v Natural Earth, mn = T: množné číslo (Atény jsou).
+mesta <- read.csv(text = "nazev,ne,kod,mn,evropa,eu
+Istanbul,Istanbul,TUR,F,T,F
+Londýn,London,GBR,F,T,F
+Berlín,Berlin,DEU,F,T,T
+Madrid,Madrid,ESP,F,T,T
+Řím,Rome,ITA,F,T,T
+Paříž,Paris,FRA,F,T,T
+Vídeň,Vienna,AUT,F,T,T
+Hamburk,Hamburg,DEU,F,T,T
+Varšava,Warsaw,POL,F,T,T
+Barcelona,Barcelona,ESP,F,T,T
+Bukurešť,Bucharest,ROU,F,T,T
+Bělehrad,Belgrade,SRB,F,T,F
+Budapešť,Budapest,HUN,F,T,T
+Mnichov,Munich,DEU,F,T,T
+Praha,Prague,CZE,F,T,T
+Milán,Milan,ITA,F,T,T
+Sofie,Sofia,BGR,F,T,T
+Brusel,Brussels,BEL,F,T,T
+Birmingham,Birmingham,GBR,F,T,F
+Kolín nad Rýnem,Cologne,DEU,F,T,T
+Stockholm,Stockholm,SWE,F,T,T
+Amsterdam,Amsterdam,NLD,F,T,T
+Neapol,Naples,ITA,F,T,T
+Marseille,Marseille,FRA,F,T,T
+Turín,Turin,ITA,F,T,T
+Valencie,Valencia,ESP,F,T,T
+Leeds,Leeds,GBR,F,T,F
+Krakov,Kraków,POL,F,T,T
+Záhřeb,Zagreb,HRV,F,T,T
+Frankfurt nad Mohanem,Frankfurt,DEU,F,T,T
+Oslo,Oslo,NOR,F,T,T
+Zaragoza,Zaragoza,ESP,F,T,T
+Sevilla,Seville,ESP,F,T,T
+Helsinky,Helsinki,FIN,T,T,T
+Rotterdam,Rotterdam,NLD,F,F,T
+Vratislav,Wrocław,POL,F,F,T
+Kodaň,København,DNK,F,T,T
+Lisabon,Lisbon,PRT,F,T,T
+Atény,Athens,GRC,T,T,T
+Lodž,Łódź,POL,F,F,T
+Palermo,Palermo,ITA,F,F,T
+Düsseldorf,Düsseldorf,DEU,F,F,T
+Vilnius,Vilnius,LTU,F,T,T
+Göteborg,Göteborg,SWE,F,F,T
+Stuttgart,Stuttgart,DEU,F,F,T
+Lipsko,Leipzig,DEU,F,F,T
+Málaga,Málaga,ESP,F,F,T
+Dortmund,Dortmund,DEU,F,F,T
+Dublin,Dublin,IRL,F,T,T
+Riga,Riga,LVA,F,T,T
+Brémy,Bremen,DEU,T,F,T
+Essen,Essen,DEU,F,F,T
+Antverpy,Antwerpen,BEL,T,F,T
+Haag,The Hague,NLD,F,F,T
+Janov,Genoa,ITA,F,F,T
+Bratislava,Bratislava,SVK,F,T,F
+Curych,Zürich,CHE,F,T,F
+Tallinn,Tallinn,EST,F,T,F
+Skopje,Skopje,MKD,F,T,F
+Tirana,Tirana,ALB,F,T,F
+Lublaň,Ljubljana,SVN,F,T,F
+Sarajevo,Sarajevo,BIH,F,T,F
+Priština,Pristina,KOS,F,T,F
+Podgorica,Podgorica,MNE,F,T,F
+Reykjavík,Reykjavík,ISL,F,T,F
+Lucemburk,Luxembourg,LUX,F,T,F", colClasses = c(rep("character", 3), rep("logical", 3)), encoding = "UTF-8")
+stopifnot(!anyDuplicated(mesta$nazev), sum(mesta$eu) == 50, all(mesta$kod[mesta$eu] %in% eu_plus))
 # Kde Natural Earth město nenajde, vypíše se a skript skončí.
 nalezeno <- match(paste(mesta$ne, mesta$kod), paste(mesta_ne$name, mesta_ne$adm0_a3))
 if (anyNA(nalezeno)) stop("nenalezeno: ", paste(mesta$ne[is.na(nalezeno)], collapse = ", "))
-# Každý stát kromě teček má mít aspoň jedno město.
-cat("staty bez mesta (jen tecky):", setdiff(staty$kod[!staty$bod], mesta$kod), "\n")
+# Bez města mají zůstat jen RUS, UKR, BLR, MDA a CYP.
+cat("staty bez mesta:", setdiff(staty$kod[!staty$bod], mesta$kod[mesta$evropa]), "\n")
 
 # ---- 3. Úpravy hranic ---------------------------------------------------------
 # Natural Earth kreslí Krym k Rusku. Podle mezinárodního práva patří Ukrajině, proto
@@ -176,11 +181,13 @@ geo["UKR"] <- suppressMessages(st_union(geo["UKR"], rusko[krym]))
 # Severní Kypr ke Kypru, Alandy k Finsku. Malé nafouknutí zacelí spáru na Kypru.
 geo["CYP"] <- suppressWarnings(suppressMessages(st_buffer(st_buffer(st_union(geo["CYP"], geo["CYN"]), 0.03), -0.03)))
 geo["FIN"] <- suppressMessages(st_union(geo["FIN"], geo["ALD"]))
-pozadi_kody <- setdiff(staty_ne$ADM0_A3, c(staty$kod, "CYN", "ALD"))
+# Na pozadí jen evropské ostrovy, které nejsou samostatné státy (Faerské ostrovy, Man).
+# Afrika, Blízký východ a Kavkaz se nekreslí.
+pozadi_kody <- setdiff(staty_ne$ADM0_A3[staty_ne$CONTINENT == "Europe"], c(staty$kod, "ALD"))
 
 # ---- 4. Evropa: projekce a výřez ----------------------------------------------
-# EPSG:3035 (Lambert, zachovává plochy). Výřez od Islandu po Volhu a od Malty po
-# Nordkapp; zámořská území, Špicberky a asijské Rusko zůstanou mimo.
+# EPSG:3035 (Lambert, zachovává plochy). Výřez od Islandu a Portugalska po východní
+# hranici Ukrajiny a Kypr, od Malty po Nordkapp. Z Ruska a Turecka je vidět západní část.
 hrube  <- st_as_sfc(st_bbox(c(xmin = -28, ymin = 30, xmax = 72, ymax = 76), crs = 4326))
 evropa <- suppressWarnings(suppressMessages(st_transform(st_intersection(geo, hrube), 3035)))
 names(evropa) <- names(geo)[lengths(suppressMessages(st_intersects(geo, hrube))) > 0]
@@ -189,7 +196,7 @@ body   <- st_transform(st_geometry(mesta_ne)[nalezeno], 3035)
 # Západní okraj podle Islandu a Lisabonu (Portugalsko jako celek má i Azory a Madeiru).
 vyrez <- c(xmin = min(st_bbox(evropa["ISL"])[["xmin"]], st_coordinates(body)[, 1]) - 90000,
            ymin = st_bbox(evropa[c("CYP", "MLT", "GRC")])[["ymin"]] - 60000,   # nejjižnější na mapě
-           xmax = max(st_coordinates(body)[, 1]) + 60000,   # kousek za Volgogradem, bez Uralu
+           xmax = max(st_bbox(evropa["UKR"])[["xmax"]], st_bbox(evropa["CYP"])[["xmax"]]) + 25000,
            ymax = st_bbox(suppressWarnings(st_crop(evropa["NOR"], c(xmin = 4e6, ymin = 3e6, xmax = 5.4e6, ymax = 5.45e6))))[["ymax"]] + 40000)
 vyrez_plocha <- st_as_sfc(st_bbox(vyrez, crs = st_crs(3035)))
 evropa_jmena <- names(evropa)
@@ -197,6 +204,16 @@ evropa <- lapply(evropa_jmena, function(k) suppressWarnings(suppressMessages(st_
 names(evropa) <- evropa_jmena
 meritko_e <- 1000 / (vyrez[["xmax"]] - vyrez[["xmin"]])
 vyska_e   <- round((vyrez[["ymax"]] - vyrez[["ymin"]]) * meritko_e)
+# Mapy měst jsou výřezy téže mapy: kolem krajních měst zbude 130 km.
+vyrez_mest <- function(vybrana) {
+  b <- st_bbox(body[vybrana]) + c(-130000, -130000, 130000, 130000)
+  x <- pmin(pmax(b[c("xmin", "xmax")], vyrez[["xmin"]]), vyrez[["xmax"]])
+  y <- pmin(pmax(b[c("ymin", "ymax")], vyrez[["ymin"]]), vyrez[["ymax"]])
+  round(c((x[1] - vyrez[["xmin"]]), (vyrez[["ymax"]] - y[2]), x[2] - x[1], y[2] - y[1]) * meritko_e, 1)
+}
+vyrez_evropa <- unname(vyrez_mest(mesta$evropa))
+vyrez_eu     <- unname(vyrez_mest(mesta$eu))
+cat("vyrez mest:", vyrez_evropa, " | EU:", vyrez_eu, "\n")
 cat("Evropa: 1000 x", vyska_e, " | 1 jednotka =", round(1 / meritko_e), "m\n")
 
 # ---- 5. USA: tři projekce složené do jedné mapy ---------------------------------
@@ -254,7 +271,7 @@ for (i in seq_along(plochy)) {
 polozky_statu <- lapply(1:47, function(i) {
   s <- stitky[[i]]
   if (staty$bod[i]) list(nazev = staty$nazev[i], mn = FALSE, bod = TRUE, stitek = s, cesta = sprintf("M%s,%sL%s,%s", s[1], s[2], s[1], s[2]))
-  else list(nazev = staty$nazev[i], mn = FALSE, stitek = s, cesta = cesty[i])
+  else list(nazev = staty$nazev[i], mn = FALSE, eu = staty$kod[i] %in% eu_plus, stitek = s, cesta = cesty[i])
 })
 xy <- st_coordinates(body)
 polozky_mest <- lapply(seq_len(nrow(mesta)), function(i) {
@@ -270,7 +287,9 @@ stopifnot(!any(prazdne), lengths(stitky[druh != "pozadi"]) == 2,
 
 # ---- 7. Zápis -------------------------------------------------------------------
 svet <- list(evropa = list(sirka = 1000, vyska = vyska_e, pozadi = paste(cesty[druh == "pozadi"], collapse = ""),
-                           staty = polozky_statu, mesta = polozky_mest),
+                           staty = polozky_statu,
+                           mesta = polozky_mest[mesta$evropa], vyrez_mest = vyrez_evropa,
+                           mesta_eu = polozky_mest[mesta$eu], vyrez_eu = vyrez_eu),
              usa = list(sirka = 1000, vyska = vyska_u, staty = polozky_usa))
 writeLines(c("// Vygenerováno skriptem priprava/03_svet.R, neupravovat ručně.",
              "// Hranice a města: Natural Earth, volné dílo.",
@@ -278,6 +297,6 @@ writeLines(c("// Vygenerováno skriptem priprava/03_svet.R, neupravovat ručně.
            here("mapa-svet.js"), useBytes = TRUE)
 zapsano <- sub(";$", "", sub("^const SVET = ", "", readLines(here("mapa-svet.js"), encoding = "UTF-8")[3]))
 stopifnot(identical(fromJSON(zapsano)$evropa$staty$nazev, staty$nazev), !grepl("<[0-9a-f]{2}>", zapsano))
-cat("staty:", length(polozky_statu), " mesta:", length(polozky_mest), " USA:", length(polozky_usa),
+cat("staty:", length(polozky_statu), " mesta:", sum(mesta$evropa), " mesta EU:", sum(mesta$eu), " USA:", length(polozky_usa),
     " velikost [kB]:", round(file.size(here("mapa-svet.js")) / 1024), "\n")
 sessionInfo()

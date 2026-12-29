@@ -98,6 +98,8 @@
   #vnitrni { fill: var(--zeme); stroke: #c6cbbd; stroke-width: .8px; }
   #vnitrni[d] + #obrys { fill: none; }
   .okolni #obrys { fill: var(--okolni); stroke: #cfd3c6; stroke-width: .8px; }
+  .okolni #vnitrni { stroke: #c3c9b8; }
+  .okolni #vnitrni[d] + #obrys { fill: #dde3dc; }  /* státy mimo EU, Norsko a Švýcarsko */
   .okolni { background: var(--more); border-radius: 10px; }
   .plocha { fill: var(--hory); stroke: var(--hory-okraj); stroke-width: .8px; }
   .sousedi .plocha { stroke: #a08f63; }
@@ -119,7 +121,7 @@
   }
   #stitek {
     font-weight: 700; fill: var(--text); text-anchor: middle; pointer-events: none;
-    paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round;
+    paint-order: stroke; stroke: #fff; stroke-width: .25em; stroke-linejoin: round;
   }
   footer {
     position: absolute; left: 0; right: 0; bottom: calc(var(--dole) + 8px);
@@ -184,6 +186,7 @@
   <optgroup label="Pokročilé">
     <option value="staty">Státy Evropy</option>
     <option value="mesta">Města Evropy</option>
+    <option value="mesta_eu">Města EU+</option>
     <option value="usa">Státy USA</option>
   </optgroup>
   <optgroup label="Všechno dohromady">
@@ -233,7 +236,13 @@ const NEJVETSI_ZVETSENI = 10;
 const CESKO = { sirka: MAPA.sirka, vyska: MAPA.vyska, podklad: MAPA.obrys };
 const CESKO_S_KRAJI = { ...CESKO, vnitrni: MAPA.kraje.map(k => k.cesta).join("") };
 const EVROPA = { sirka: SVET.evropa.sirka, vyska: SVET.evropa.vyska, podklad: SVET.evropa.pozadi, sloupec: true, more: true };
-const PODKLAD_MEST = { ...EVROPA, podklad: SVET.evropa.pozadi + SVET.evropa.staty.filter(s => !s.bod).map(s => s.cesta).join("") };
+// Města mají jen výřez mapy Evropy: [x0, y0, šířka, výška] v jejích souřadnicích.
+const vyrez = ([x0, y0, sirka, vyska]) => ({ ...EVROPA, x0, y0, sirka, vyska });
+const cesty = staty => staty.filter(s => !s.bod).map(s => s.cesta).join("");
+const EVROPA_MEST = { ...vyrez(SVET.evropa.vyrez_mest), podklad: SVET.evropa.pozadi + cesty(SVET.evropa.staty) };
+const EU = { ...vyrez(SVET.evropa.vyrez_eu),
+             podklad: SVET.evropa.pozadi + cesty(SVET.evropa.staty.filter(s => !s.eu)),
+             vnitrni: cesty(SVET.evropa.staty.filter(s => s.eu)) };
 const USA = { sirka: SVET.usa.sirka, vyska: SVET.usa.vyska, podklad: "", sloupec: true };
 const NATOC = "Když otočíš telefon na šířku, bude mapa větší.";
 const ZVETSI = "Mapu zvětšíš roztažením dvou prstů.";
@@ -249,15 +258,20 @@ const MODULY = {
             mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
   staty:  { mapa: EVROPA, polozky: SVET.evropa.staty, sousedi: true, okoli: OKOLI_STATU, ukol: "Najdi stát:", vsechno: "států", rada_uzivateli: ZVETSI,
             mimo: "Tady žádný z hledaných států není." },
-  mesta:  { mapa: PODKLAD_MEST, polozky: SVET.evropa.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: ZVETSI,
+  mesta:  { mapa: EVROPA_MEST, polozky: SVET.evropa.mesta, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst", rada_uzivateli: ZVETSI,
+            mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
+  mesta_eu: { mapa: EU, polozky: SVET.evropa.mesta_eu, okoli: OKOLI_MESTA, ukol: "Najdi město:", vsechno: "měst",
+            rada_uzivateli: "EU, Norsko a Švýcarsko. Mapu zvětšíš dvěma prsty.",
             mimo: "Tady žádné z hledaných měst není. Zkus některou z teček." },
   usa:    { mapa: USA, polozky: SVET.usa.staty, sousedi: true, ukol: "Najdi stát USA:", vsechno: "států USA", rada_uzivateli: ZVETSI,
             mimo: "Tady žádný stát USA není." },
   cele_cesko:  { casti: ["pohori", "reky", "kraje", "mesta_cr"], vsechno: "míst v Česku" },
-  cela_evropa: { casti: ["staty", "mesta"], vsechno: "míst v Evropě" },
+  // Stejný výřez pro státy i města, aby mapa mezi otázkami neposkočila.
+  cela_evropa: { casti: ["staty", "mesta"], ramec: { x0: 0, y0: 0, sirka: EVROPA.sirka, vyska: EVROPA.vyska }, vsechno: "míst v Evropě" },
 };
 let modul = null;   // co se hraje: balíček, počítadlo a rekord
 let vrstva = null;  // co je na mapě; ve smíšeném módu se mění podle otázky, jinak je to modul sám
+let mapa = null;    // mapa a výřez, které jsou právě vidět
 
 const novyPrvek = (cesta, trida) => {
   const prvek = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -351,17 +365,17 @@ const prsty = new Map();
 let tazeno = false;  // po tažení nebo roztažení prstů se následující klepnutí nepočítá
 
 function nastavPohled(x, y, zvetseni) {
-  const { sirka, vyska } = vrstva.mapa;
+  const { x0 = 0, y0 = 0, sirka, vyska } = mapa;
   pohled.zvetseni = Math.max(1, Math.min(NEJVETSI_ZVETSENI, zvetseni));
-  pohled.x = Math.max(0, Math.min(sirka - sirka / pohled.zvetseni, x));
-  pohled.y = Math.max(0, Math.min(vyska - vyska / pohled.zvetseni, y));
+  pohled.x = Math.max(x0, Math.min(x0 + sirka - sirka / pohled.zvetseni, x));
+  pohled.y = Math.max(y0, Math.min(y0 + vyska - vyska / pohled.zvetseni, y));
   svg.setAttribute("viewBox", `${pohled.x} ${pohled.y} ${sirka / pohled.zvetseni} ${vyska / pohled.zvetseni}`);
 }
 
 // Bod displeje v souřadnicích mapy a velikost jednoho pixelu v jednotkách mapy.
 function naMape(clientX, clientY) {
   const r = svg.getBoundingClientRect();
-  const naPixel = vrstva.mapa.sirka / pohled.zvetseni / r.width;
+  const naPixel = mapa.sirka / pohled.zvetseni / r.width;
   return { x: pohled.x + (clientX - r.left) * naPixel, y: pohled.y + (clientY - r.top) * naPixel, naPixel };
 }
 
@@ -461,12 +475,13 @@ function zapniModul(nazev) {
   // Nezodpovězená otázka se vrátí do balíčku, aby po návratu nechyběla.
   if (hledane && !odpovezeno) modul.balicek.unshift(hledane);
   modul = MODULY[nazev];
+  vrstva = null;  // stejná vrstva může mít v jiném modulu jiný výřez
   dalsi();
 }
 
 function ukazVrstvu(nova) {
   vrstva = nova;
-  const { mapa } = vrstva;
+  mapa = { ...vrstva.mapa, ...modul.ramec };
   document.body.style.setProperty("--pomer", mapa.sirka / mapa.vyska);
   document.body.classList.toggle("sloupec", Boolean(mapa.sloupec));
   svg.setAttribute("class", [mapa.more ? "okolni" : "", vrstva.sousedi ? "sousedi" : ""].join(" ").trim());
@@ -488,8 +503,8 @@ function ukazSpravne() {
   if (!hledane.plocha) hledane.prvek.parentNode.append(hledane.prvek);  // nahoru, aby ji nic nepřekrylo
   stitek.textContent = hledane.nazev;
   // Popisek má na každém displeji aspoň 14 px.
-  const { sirka, vyska } = vrstva.mapa;
-  const pismo = Math.max(24, 14 * sirka / svg.getBoundingClientRect().width);
+  const { x0 = 0, y0 = 0, sirka, vyska } = mapa;
+  const pismo = Math.max(0.024 * sirka, 14 * sirka / svg.getBoundingClientRect().width);
   stitek.style.fontSize = pismo + "px";
   const pul = stitek.getBBox().width / 2 + 8;
   const [x, y] = hledane.stitek;
@@ -497,14 +512,14 @@ function ukazSpravne() {
   // nahoře je na šířku napsaný úkol.
   const nad = [0, -pismo], pod = [0, 2 * pismo];
   const mista = [
-    ...(y > 170 ? [nad, pod] : [pod, nad]),
+    ...(y - y0 > 0.17 * sirka ? [nad, pod] : [pod, nad]),
     [pul + pismo, pismo / 3], [-pul - pismo, pismo / 3], [0, -2.5 * pismo], [0, 3.5 * pismo],
   ];
   // Vybere se první místo, kde popisek zakryje nejmíň bodů hledaného tvaru.
   let nejlepsi = null;
   for (const [dx, dy] of mista) {
-    const px = Math.max(pul, Math.min(sirka - pul, x + dx)), py = y + dy;
-    if (py < pismo + 4 || py > vyska - pismo / 2) continue;  // vyčnívalo by z mapy
+    const px = Math.max(x0 + pul, Math.min(x0 + sirka - pul, x + dx)), py = y + dy;
+    if (py < y0 + pismo + 4 || py > y0 + vyska - pismo / 2) continue;  // vyčnívalo by z mapy
     const zakryto = hledane.cary.flat().filter(([bx, by]) =>
       Math.abs(bx - px) < pul && by > py - pismo && by < py + pismo / 2).length;
     if (!nejlepsi || zakryto < nejlepsi.zakryto) nejlepsi = { px, py, zakryto };
