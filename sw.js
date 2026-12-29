@@ -1,6 +1,6 @@
 // Vygenerováno skriptem priprava/04_offline.R, neupravovat ručně.
 // Při první návštěvě uloží celou aplikaci do telefonu a dál ji otevírá odtud.
-const VERZE = "slepa-mapa-78480dfc9d";
+const VERZE = "slepa-mapa-f3f72cfa62";
 const SOUBORY = ["./", "index.html", "mapa-data.js", "mapa-svet.js", "manifest.webmanifest", "ikona-180.png", "ikona-512.png"];
 
 // Nová verze se stáhne celá najednou, aby se nepomíchaly staré a nové soubory.

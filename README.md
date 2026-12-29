@@ -2,7 +2,8 @@
 
 Aplikace na procvičování zeměpisu. Ukáže název a hráč ho najde na slepé mapě. Po
 klepnutí se dozví, jestli trefil, a správné místo se vyznačí zeleně. Tlačítkem
-Další pokračuje. Mapa se zvětší roztažením dvou prstů, na počítači kolečkem myši.
+Další pokračuje. Než na něj klepne, může klepat na mapu a zjistit názvy dalších míst,
+počítadlo se tím nemění. Mapa se zvětší roztažením dvou prstů, na počítači kolečkem myši.
 
 | modul | počet | část |
 |---|---|---|

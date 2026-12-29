@@ -131,9 +131,13 @@
   #pasy { opacity: .11; }
   .pas { stroke: #0a7fc0; }
   @media (hover: hover) {
-    svg:not(.ceka) .plocha:hover { fill: var(--hory-mys); }
+    .plocha:not(.dobre, .spatne, .nizina):hover { fill: var(--hory-mys); }
   }
-  #stitek {
+  /* Místo, na které hráč klepl po odpovědi, aby zjistil jeho název */
+  .plocha.prohlizene { stroke: var(--text); stroke-width: 1.8px; }
+  .okolni .cara.prohlizene, .cara.prohlizene { stroke: #2d6484; stroke-width: 4px; }
+  .bod.prohlizene, .bod.nadrz.prohlizene { stroke: var(--text); stroke-width: 11px; }
+  #stitek, #stitek-prohlizeni {
     font-weight: 700; fill: var(--text); text-anchor: middle; pointer-events: none;
     paint-order: stroke; stroke: #fff; stroke-width: .25em; stroke-linejoin: round;
   }
@@ -141,9 +145,10 @@
     position: absolute; left: 0; right: 0; bottom: calc(var(--dole) + 8px);
     text-align: center; font-size: .7rem; color: var(--text-slaby);
   }
+  #stitek-prohlizeni { font-weight: 600; }
   footer a { color: inherit; }
   #rada-uzivateli { display: block; margin-bottom: 6px; font-size: .9rem; }
-  @media (hover: hover) and (pointer: fine) { #rada-uzivateli { display: none; } }
+  @media (hover: hover) and (pointer: fine) { body:not(.po-odpovedi) #rada-uzivateli { display: none; } }
 
   @media (orientation: landscape) and (max-height: 500px) {
     body {
@@ -167,7 +172,7 @@
       min-width: 6.5rem; min-height: 48px; padding: 0 20px; font-size: 1.15rem;
     }
     footer { left: auto; right: calc(var(--vpravo) + 8px); bottom: 6px; font-size: .6rem; text-align: right; }
-    #rada-uzivateli { display: none; }
+    #rada-uzivateli, body.po-odpovedi #rada-uzivateli { display: none; }
 
     /* Evropa a USA zaplní celý obdélník, texty proto mají vlastní sloupec vpravo. */
     body.sloupec #mapa {
@@ -225,6 +230,7 @@
   <path id="podklad-car"/>
   <g id="pasy" clip-path="url(#v-cesku)"></g>
   <g id="vrstva"></g>
+  <text id="stitek-prohlizeni"></text>
   <text id="stitek"></text>
 </svg>
 <p id="odpoved" role="status"></p>
@@ -240,6 +246,8 @@ const svg = document.getElementById("mapa");
 const ukol = document.getElementById("ukol");
 const odpoved = document.getElementById("odpoved");
 const stitek = document.getElementById("stitek");
+const stitekProhlizeni = document.getElementById("stitek-prohlizeni");
+const radaUzivateli = document.getElementById("rada-uzivateli");
 const tlacitko = document.getElementById("dalsi");
 const vyber = document.getElementById("vyber");
 
@@ -411,6 +419,7 @@ function nastavPohled(x, y, zvetseni) {
   pohled.x = Math.max(x0, Math.min(x0 + sirka - sirka / pohled.zvetseni, x));
   pohled.y = Math.max(y0, Math.min(y0 + vyska - vyska / pohled.zvetseni, y));
   svg.setAttribute("viewBox", `${pohled.x} ${pohled.y} ${sirka / pohled.zvetseni} ${vyska / pohled.zvetseni}`);
+  if (odpovezeno) umistiStitky();  // písmo má i při zvětšení stejnou velikost
 }
 
 // Bod displeje v souřadnicích mapy a velikost jednoho pixelu v jednotkách mapy.
@@ -460,6 +469,7 @@ svg.addEventListener("wheel", u => {
 
 // ---------- Hra ----------
 let hledane = null;
+let prohlizene = null;    // { misto, x, y }: na co hráč klepl po odpovědi, aby zjistil název
 let odpovezeno = false;   // true = odpověď zůstává na obrazovce až do klepnutí na Další
 
 function zamichej(pole) {
@@ -472,7 +482,9 @@ function zamichej(pole) {
 
 function dalsi() {
   odpovezeno = false;
+  prohlizene = null;
   tlacitko.classList.remove("videt");
+  document.body.classList.remove("po-odpovedi");
   // Každá položka přijde jednou, pak se balíček zamíchá znovu. Po chybě se zamíchá
   // hned, takže plný počet v řadě znamená opravdu každou položku jednou.
   if (modul.balicek.length === 0) {
@@ -483,8 +495,9 @@ function dalsi() {
   if (hledane.vrstva !== vrstva) ukazVrstvu(hledane.vrstva);
 
   for (const p of vrstva.polozky) p.prvek.setAttribute("class", p.trida);
-  svg.classList.remove("ceka");
+  radaUzivateli.textContent = vrstva.rada_uzivateli;
   stitek.textContent = "";
+  stitekProhlizeni.textContent = "";
   odpoved.textContent = "";
   odpoved.className = "";
   ukol.innerHTML = `<small>${hledane.ukol ?? vrstva.ukol}</small>`;
@@ -569,50 +582,91 @@ function ukazVrstvu(nova) {
   mapa.more ? pasy.removeAttribute("clip-path") : pasy.setAttribute("clip-path", "url(#v-cesku)");
   document.getElementById("vrstva").replaceChildren(...vrstva.poradi.map(p => p.prvek));
   document.getElementById("pasy").replaceChildren(...vrstva.polozky.filter(p => p.pas).map(p => p.pas));
-  document.getElementById("rada-uzivateli").textContent = vrstva.rada_uzivateli;
+  radaUzivateli.textContent = vrstva.rada_uzivateli;
 }
 
 // Vyznačí hledané místo a čeká na tlačítko Další.
 function ukazSpravne() {
   odpovezeno = true;
-  svg.classList.add("ceka");
   tlacitko.classList.add("videt");
-  nastavPohled(0, 0, 1);  // celá mapa, aby správné místo nebylo mimo výřez
+  document.body.classList.add("po-odpovedi");
+  radaUzivateli.textContent = "Klepni na mapu a uvidíš názvy dalších míst.";
   hledane.prvek.classList.add("dobre");
   if (!hledane.plocha) hledane.prvek.parentNode.append(hledane.prvek);  // nahoru, aby ji nic nepřekrylo
-  stitek.textContent = hledane.popisek ?? hledane.nazev;
-  // Popisek má na každém displeji aspoň 14 px.
-  const { x0 = 0, y0 = 0, sirka, vyska } = mapa;
-  const pismo = Math.max(0.024 * sirka, 14 * sirka / svg.getBoundingClientRect().width);
-  stitek.style.fontSize = pismo + "px";
-  const pul = stitek.getBBox().width / 2 + 8;
+  nastavPohled(0, 0, 1);  // celá mapa, aby správné místo nebylo mimo výřez; umístí i popisek
+}
+
+function umistiStitky() {
   const [x, y] = hledane.stitek;
+  const obsazeno = umistiStitek(stitek, hledane.popisek ?? hledane.nazev, hledane, x, y, null);
+  if (!prohlizene) return;
+  const { misto } = prohlizene;
+  // U hlavních měst se ukáže stát i město.
+  const nazev = misto.popisek && misto.popisek !== misto.nazev ? `${misto.popisek}, ${misto.nazev}` : misto.nazev;
+  umistiStitek(stitekProhlizeni, nazev, misto, prohlizene.x, prohlizene.y, obsazeno);
+}
+
+// Napíše popisek k bodu [x, y] tak, aby zakryl co nejmíň z daného místa, nevyčníval
+// z viditelné části mapy a nepřekryl jiný popisek ani texty a tlačítka, která na šířku
+// leží nad mapou. Vrátí obdélník, který zabral.
+function umistiStitek(prvek, text, misto, x, y, obsazeno) {
+  const x0 = pohled.x, y0 = pohled.y;
+  const sirka = mapa.sirka / pohled.zvetseni, vyska = mapa.vyska / pohled.zvetseni;
+  // Písmo má na každém displeji aspoň 14 px.
+  const ram = svg.getBoundingClientRect();
+  const naPixel = sirka / ram.width;
+  const pismo = Math.max(0.024 * sirka, 14 * naPixel);
+  const prekazky = [vyber, ukol, odpoved, document.getElementById("skore"), tlacitko].map(e => {
+    const r = e.getBoundingClientRect();
+    return { vlevo: x0 + (r.left - ram.left) * naPixel, vpravo: x0 + (r.right - ram.left) * naPixel,
+             nahore: y0 + (r.top - ram.top) * naPixel, dole: y0 + (r.bottom - ram.top) * naPixel };
+  });
+  if (obsazeno) prekazky.push(obsazeno);
+  prvek.textContent = text;
+  prvek.style.fontSize = pismo + "px";
+  const pul = prvek.getBBox().width / 2 + pismo / 3;
   // Nad, pod, vpravo, vlevo a dál od místa. Na severu patří popisek pod něj,
   // nahoře je na šířku napsaný úkol.
   const nad = [0, -pismo], pod = [0, 2 * pismo];
-  const mista = [
+  const posuny = [
     ...(y - y0 > 0.17 * sirka ? [nad, pod] : [pod, nad]),
     [pul + pismo, pismo / 3], [-pul - pismo, pismo / 3], [0, -2.5 * pismo], [0, 3.5 * pismo],
   ];
-  // Vybere se první místo, kde popisek zakryje nejmíň bodů hledaného tvaru.
+  const body = misto.cary.flat();
   let nejlepsi = null;
-  for (const [dx, dy] of mista) {
+  for (const [dx, dy] of posuny) {
     const px = Math.max(x0 + pul, Math.min(x0 + sirka - pul, x + dx)), py = y + dy;
-    if (py < y0 + pismo + 4 || py > y0 + vyska - pismo / 2) continue;  // vyčnívalo by z mapy
-    const zakryto = hledane.cary.flat().filter(([bx, by]) =>
-      Math.abs(bx - px) < pul && by > py - pismo && by < py + pismo / 2).length;
-    if (!nejlepsi || zakryto < nejlepsi.zakryto) nejlepsi = { px, py, zakryto };
+    const vlevo = px - pul, vpravo = px + pul, nahore = py - pismo, dole = py + pismo / 2;
+    let vada = body.filter(([bx, by]) => bx > vlevo && bx < vpravo && by > nahore && by < dole).length;
+    if (nahore < y0 + 4 / pohled.zvetseni || dole > y0 + vyska) vada += 1e6;
+    vada += 1e5 * prekazky.filter(o => vlevo < o.vpravo && vpravo > o.vlevo && nahore < o.dole && dole > o.nahore).length;
+    if (!nejlepsi || vada < nejlepsi.vada) nejlepsi = { px, py, vada, vlevo, vpravo, nahore, dole };
   }
-  stitek.setAttribute("x", nejlepsi.px);
-  stitek.setAttribute("y", nejlepsi.py);
+  prvek.setAttribute("x", nejlepsi.px);
+  prvek.setAttribute("y", nejlepsi.py);
+  return nejlepsi;
+}
+
+// Po odpovědi: ukáže název místa, na které hráč klepl. Počítadlo se nemění. Klepnutí
+// do prázdna nebo podruhé na stejné místo název schová.
+function prohlidni(misto, x, y) {
+  prohlizene?.misto.prvek.classList.remove("prohlizene");
+  const zavrit = !misto || misto === hledane || misto === prohlizene?.misto;
+  prohlizene = zavrit ? null : misto.bod ? { misto, x: misto.stitek[0], y: misto.stitek[1] } : { misto, x, y };
+  stitekProhlizeni.textContent = "";
+  if (!prohlizene) return;
+  misto.prvek.classList.add("prohlizene");
+  // Obrys plochy nad sousedy, ale pod řeky a tečky.
+  if (misto.plocha) misto.prvek.parentNode.insertBefore(misto.prvek, misto.prvek.parentNode.querySelector(".cara, .bod"));
+  umistiStitky();
 }
 
 svg.addEventListener("click", udalost => {
   if (tazeno) { tazeno = false; return; }
-  if (odpovezeno) return;
 
   const { x, y, naPixel } = naMape(udalost.clientX, udalost.clientY);
   const { spravne, kliknute } = vyhodnot(x, y, naPixel, udalost.pointerType === "mouse");
+  if (odpovezeno) { prohlidni(kliknute, x, y); return; }
 
   if (spravne) {
     ukazSpravne();
@@ -636,6 +690,7 @@ svg.addEventListener("click", udalost => {
         odpoved.append(dodatek);
       }
     }
+    umistiStitky();  // znovu, protože text odpovědi může na šířku zasahovat do mapy
     ulozStav();
     return;
   }
@@ -653,6 +708,7 @@ svg.addEventListener("click", udalost => {
   kliknute.prvek.classList.add("spatne");
   odpoved.textContent = `Vedle! ${kliknute.mn ? "Tohle jsou" : "Tohle je"} ${kliknute.popisek ?? kliknute.nazev}.`;
   odpoved.className = "spatne";
+  umistiStitky();
   ulozStav();
 });
 
@@ -671,7 +727,10 @@ function upravVyber() {
 }
 upravVyber();
 vyber.addEventListener("change", upravVyber);
-addEventListener("resize", upravVyber);
+addEventListener("resize", () => {
+  upravVyber();
+  if (odpovezeno) umistiStitky();  // po otočení telefonu má mapa jinou velikost
+});
 
 // Uloží aplikaci do telefonu, aby šla otevřít i bez internetu. Na počítači při vývoji
 // se neukládá, jinak by se místo upravených souborů ukazovaly staré.
